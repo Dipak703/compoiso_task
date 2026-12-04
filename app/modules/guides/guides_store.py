@@ -42,7 +42,7 @@ class FileGuideStore:
 
         return Guide.model_validate_json(path.read_text(encoding="utf-8"))
 
-    async def list(self) -> list[Guide]:
+    async def list_all(self) -> list[Guide]:
         guides = []
         for path in sorted(self.directory.glob("*.json")):
             guides.append(Guide.model_validate_json(path.read_text(encoding="utf-8")))
@@ -50,7 +50,7 @@ class FileGuideStore:
         return guides
 
     async def list_summaries(self) -> list[GuideSummary]:
-        return [GuideSummary.from_guide(guide) for guide in await self.list()]
+        return [GuideSummary.from_guide(guide) for guide in await self.list_all()]
 
     async def save(self, guide: Guide) -> None:
         path = self.directory / f"{guide.slug}.json"
@@ -73,7 +73,7 @@ class PostgresGuideStore:
 
         return Guide.model_validate(row[0])
 
-    async def list(self) -> list[Guide]:
+    async def list_all(self) -> list[Guide]:
         async with self.pool.connection() as conn:
             cursor = await conn.execute("select guide from tbl_guides order by updated_at desc")
             rows = await cursor.fetchall()

@@ -15,6 +15,7 @@ START_GUIDE_PATH = ROOT_DIR / "docs" / "START_HERE.md"
 LIVE_BASE_URL = "https://147-93-27-222.sslip.io"
 
 SUMMARY_CACHE_SECONDS = 60
+GUIDE_CACHE_SECONDS = 300
 
 
 class GuideState:
@@ -22,6 +23,7 @@ class GuideState:
         self.library: dict[str, Guide] = {}
         self.store: FileGuideStore | PostgresGuideStore = FileGuideStore()
         self.summary_cache: tuple[float, list[GuideSummary]] | None = None
+        self.guide_cache: dict[str, tuple[float, Guide]] = {}
 
 
 state = GuideState()
@@ -31,13 +33,23 @@ def init_guides(store: FileGuideStore | PostgresGuideStore) -> None:
     state.library = load_library()
     state.store = store
     state.summary_cache = None
+    state.guide_cache = {}
 
 
 async def fun_find(slug: str) -> Guide | None:
     if slug in state.library:
         return state.library[slug]
 
-    return await state.store.get(slug)
+    # Generated guides live in a far-away database; they change only when regenerated
+    cached = state.guide_cache.get(slug)
+    if cached and time.monotonic() - cached[0] < GUIDE_CACHE_SECONDS:
+        return cached[1]
+
+    guide = await state.store.get(slug)
+    if guide is not None:
+        state.guide_cache[slug] = (time.monotonic(), guide)
+
+    return guide
 
 
 async def fun_select(slug: str) -> Guide:
@@ -67,6 +79,7 @@ async def fun_select_all() -> list[GuideSummary]:
 async def fun_save_generated(guide: Guide) -> None:
     await state.store.save(guide)
     state.summary_cache = None
+    state.guide_cache[guide.slug] = (time.monotonic(), guide)
 
 
 def group_by_difficulty(summaries: list[GuideSummary]) -> dict[str, list[GuideSummary]]:
