@@ -1,0 +1,21 @@
+# systemd unit for OAuth Pathfinder.
+# Copy to /etc/systemd/system/composio.service, then: systemctl daemon-reload && systemctl enable --now composio
+[Unit]
+Description=OAuth Pathfinder (FastAPI)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=composio
+Group=composio
+WorkingDirectory=/var/www/composio
+# One worker on purpose: live runs are tracked in memory and streamed from the same process.
+# --no-proxy-headers: the app reads the client IP itself (rightmost X-Forwarded-For, set by Nginx).
+ExecStart=/var/www/composio/.venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8076 --no-proxy-headers --limit-concurrency 100
+Restart=always
+RestartSec=3
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

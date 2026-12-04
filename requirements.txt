@@ -57,6 +57,8 @@ jiter==0.19.0
     # via
     #   anthropic
     #   openai
+markdown==3.11.4
+    # via oauth-guides
 markupsafe==3.0.4
     # via jinja2
 openai==3.63.0

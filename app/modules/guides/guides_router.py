@@ -28,6 +28,13 @@ async def ctrl_home(request: Request):
     return templates.TemplateResponse(request, "pages/home.html", context)
 
 
+@router.get("/start")
+async def ctrl_start(request: Request):
+    context = await page_context(active_slug=None, content=guides_service.fun_render_start_guide())
+
+    return templates.TemplateResponse(request, "pages/start.html", context)
+
+
 @router.get("/method")
 async def ctrl_method(request: Request):
     context = await page_context(active_slug=None)

@@ -172,6 +172,20 @@ class GuideSummary(BaseModel):
     origin: str
     reviewed: bool
 
+    @classmethod
+    def from_guide(cls, guide: Guide) -> "GuideSummary":
+        return cls(
+            slug=guide.slug,
+            app_name=guide.app_name,
+            category=guide.category,
+            difficulty=guide.verdict.difficulty,
+            one_line=guide.verdict.one_line,
+            hands_on_time=guide.verdict.hands_on_time,
+            approval_wait=guide.verdict.approval_wait,
+            origin=guide.meta.origin,
+            reviewed=bool(guide.review and guide.review.reviewed),
+        )
+
 
 class GuideSelectRequest(BaseModel):
     slug: str = Field(min_length=1, max_length=80)

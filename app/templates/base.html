@@ -19,6 +19,7 @@
     </a>
     <span class="badge badge-teal">Guides</span>
     <nav class="topnav" aria-label="Main">
+      <a href="/start" class="{% if request.url.path == '/start' %}active{% endif %}">Start here</a>
       <a href="/" class="{% if request.url.path == '/' %}active{% endif %}">Library</a>
       <a href="/method" class="{% if request.url.path == '/method' %}active{% endif %}">Method</a>
       <a href="/#generate">Generate</a>

@@ -1,15 +1,27 @@
+import time
+from functools import lru_cache
+
+import markdown
+from markupsafe import Markup
+
 from app.constants.guide_constants import DIFFICULTY_ORDER
 from app.core.http.api_error import ApiError
 from app.core.templates import templates
 from app.helpers.url_helper import normalize_url
 from app.modules.guides.guides_schemas import Backed, Guide, GuideSummary
-from app.modules.guides.guides_store import FileGuideStore, PostgresGuideStore, load_library
+from app.modules.guides.guides_store import ROOT_DIR, FileGuideStore, PostgresGuideStore, load_library
+
+START_GUIDE_PATH = ROOT_DIR / "docs" / "START_HERE.md"
+LIVE_BASE_URL = "https://147-93-27-222.sslip.io"
+
+SUMMARY_CACHE_SECONDS = 60
 
 
 class GuideState:
     def __init__(self):
         self.library: dict[str, Guide] = {}
         self.store: FileGuideStore | PostgresGuideStore = FileGuideStore()
+        self.summary_cache: tuple[float, list[GuideSummary]] | None = None
 
 
 state = GuideState()
@@ -18,20 +30,7 @@ state = GuideState()
 def init_guides(store: FileGuideStore | PostgresGuideStore) -> None:
     state.library = load_library()
     state.store = store
-
-
-def to_summary(guide: Guide) -> GuideSummary:
-    return GuideSummary(
-        slug=guide.slug,
-        app_name=guide.app_name,
-        category=guide.category,
-        difficulty=guide.verdict.difficulty,
-        one_line=guide.verdict.one_line,
-        hands_on_time=guide.verdict.hands_on_time,
-        approval_wait=guide.verdict.approval_wait,
-        origin=guide.meta.origin,
-        reviewed=bool(guide.review and guide.review.reviewed),
-    )
+    state.summary_cache = None
 
 
 async def fun_find(slug: str) -> Guide | None:
@@ -50,19 +49,24 @@ async def fun_select(slug: str) -> Guide:
 
 
 async def fun_select_all() -> list[GuideSummary]:
-    guides = dict(state.library)
-    for guide in await state.store.list():
-        if guide.slug not in guides:
-            guides[guide.slug] = guide
+    # Every page renders the sidebar, so cache the list; saving a guide clears it
+    cached = state.summary_cache
+    if cached and time.monotonic() - cached[0] < SUMMARY_CACHE_SECONDS:
+        return cached[1]
 
-    summaries = [to_summary(guide) for guide in guides.values()]
-    summaries.sort(key=lambda item: (DIFFICULTY_ORDER.index(item.difficulty), item.app_name.lower()))
+    summaries = {slug: GuideSummary.from_guide(guide) for slug, guide in state.library.items()}
+    for summary in await state.store.list_summaries():
+        summaries.setdefault(summary.slug, summary)
 
-    return summaries
+    ordered = sorted(summaries.values(), key=lambda item: (DIFFICULTY_ORDER.index(item.difficulty), item.app_name.lower()))
+    state.summary_cache = (time.monotonic(), ordered)
+
+    return ordered
 
 
 async def fun_save_generated(guide: Guide) -> None:
     await state.store.save(guide)
+    state.summary_cache = None
 
 
 def group_by_difficulty(summaries: list[GuideSummary]) -> dict[str, list[GuideSummary]]:
@@ -100,6 +104,14 @@ def opened_urls(guide: Guide) -> set[str]:
             urls.add(normalize_url(check.target))
 
     return urls
+
+
+@lru_cache
+def fun_render_start_guide() -> Markup:
+    """docs/START_HERE.md as HTML. It's our own file, so its HTML is trusted; live-site links become relative."""
+    text = START_GUIDE_PATH.read_text(encoding="utf-8").replace(LIVE_BASE_URL, "")
+
+    return Markup(markdown.markdown(text, extensions=["tables"]))
 
 
 def fun_render_markdown(guide: Guide) -> str:

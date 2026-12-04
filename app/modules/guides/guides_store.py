@@ -5,7 +5,7 @@ from pathlib import Path
 from psycopg.types.json import Jsonb
 from psycopg_pool import AsyncConnectionPool
 
-from app.modules.guides.guides_schemas import Guide
+from app.modules.guides.guides_schemas import Guide, GuideSummary
 
 logger = logging.getLogger(__name__)
 
@@ -49,6 +49,9 @@ class FileGuideStore:
 
         return guides
 
+    async def list_summaries(self) -> list[GuideSummary]:
+        return [GuideSummary.from_guide(guide) for guide in await self.list()]
+
     async def save(self, guide: Guide) -> None:
         path = self.directory / f"{guide.slug}.json"
         path.write_text(guide.model_dump_json(indent=2), encoding="utf-8")
@@ -76,6 +79,38 @@ class PostgresGuideStore:
             rows = await cursor.fetchall()
 
         return [Guide.model_validate(row[0]) for row in rows]
+
+    async def list_summaries(self) -> list[GuideSummary]:
+        """Only the fields the sidebar and cards need, so the list stays small over a far-away database."""
+        async with self.pool.connection() as conn:
+            cursor = await conn.execute(
+                """
+                select slug, app_name, difficulty, origin,
+                    guide->>'category',
+                    guide->'verdict'->>'one_line',
+                    guide->'verdict'->>'hands_on_time',
+                    guide->'verdict'->>'approval_wait',
+                    coalesce((guide->'review'->>'reviewed')::boolean, false)
+                from tbl_guides
+                order by updated_at desc
+                """
+            )
+            rows = await cursor.fetchall()
+
+        return [
+            GuideSummary(
+                slug=row[0],
+                app_name=row[1],
+                difficulty=row[2],
+                origin=row[3],
+                category=row[4] or "",
+                one_line=row[5] or "",
+                hands_on_time=row[6] or "",
+                approval_wait=row[7] or "",
+                reviewed=row[8],
+            )
+            for row in rows
+        ]
 
     async def save(self, guide: Guide) -> None:
         payload = json.loads(guide.model_dump_json())

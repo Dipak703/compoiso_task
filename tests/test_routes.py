@@ -46,6 +46,11 @@ def test_pages_render(client):
     assert client.get("/").status_code == 200
     assert client.get("/method").status_code == 200
 
+    start = client.get("/start")
+    assert start.status_code == 200
+    assert "10-minute tour" in start.text
+    assert 'href="/guides/gmail"' in start.text
+
     page = client.get("/guides/acme")
     assert page.status_code == 200
     assert "Register the app" in page.text

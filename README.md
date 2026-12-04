@@ -8,9 +8,11 @@ Built as a take-home assessment for Composio (APM Integrations).
 
 | | |
 |---|---|
+| **Live app** | **https://147-93-27-222.sslip.io** |
+| **New here?** | [**Start here: a 10-minute tour**](docs/START_HERE.md) (also on the site at `/start`) |
 | **Stack** | Python 3.13 · FastAPI · Jinja2 · Server-Sent Events · Pydantic · Postgres (optional) |
 | **Models** | Anthropic (Claude Opus 5.5) and OpenAI, behind one provider interface |
-| **Library** | 7 curated guides: GitHub, Gmail, Microsoft Outlook, Notion, Shopify, Slack, Zoom |
+| **Library** | 7 curated guides (GitHub, Gmail, Microsoft Outlook, Notion, Shopify, Slack, Zoom), plus Xero, generated live on the deployed site |
 | **Quality** | 33 tests passing with a fake model provider (no paid calls), `ruff` clean |
 | **How claims were checked** | The `/method` page on the site, and [docs/VERIFICATION.md](docs/VERIFICATION.md) |
 
@@ -25,7 +27,7 @@ Registering an OAuth app is usually quick. **Approval is where the time goes**: 
 ## What a guide gives you
 
 - **A verdict first:** difficulty, hands-on time, **wait for review**, and time to a first test connection. Hands-on work and waiting are shown separately because they block a launch in different ways.
-- **Composio status:** whether Composio already offers a managed app for this provider, so you know if you can start today without your own app.
+- **Composio status, from Composio's own API:** whether Composio already offers a managed app, which auth methods it supports, the exact fields its auth config form asks for, and the redirect URI to register with the provider (with a Copy button).
 - **Steps as short bullets**, each with a deep link to the exact page, and each labeled **agent**, **you**, or **agent helps, you finish**.
 - **Approval requirements, nuances and blockers:** scope classes, review requirements, user caps, domain checks, demo videos, security assessments.
 - **Evidence on every claim:** **tested**, **sourced** or **uncertain** (see [How claims stay honest](#how-claims-stay-honest)).
@@ -36,17 +38,18 @@ Registering an OAuth app is usually quick. **Approval is where the time goes**: 
 
 The verdicts below come from the committed guides in [data/guides/](data/guides/).
 
-| App | Difficulty | Hands-on time to first test | Wait for review |
-|---|---|---|---|
-| GitHub | Easy | 15–30 min | None for ordinary OAuth use; no fixed timeline for a Marketplace listing |
-| Notion | Easy | 20–40 min | None for OAuth use; 5–10 business days for Marketplace review |
-| Microsoft Outlook (Graph) | Medium | 30–60 min | None for single-tenant use; about 3–5 business days for publisher verification when it's required |
-| Shopify | Medium | 30–60 min | None for custom distribution; about 30 days for public review (community-reported, marked uncertain) |
-| Slack | Medium | 30–90 min | None for a private app; Slack publishes no fixed review time for its Marketplace |
-| Zoom | Medium | 45–90 min | None for private apps; no fixed review time for the Marketplace |
-| Gmail | Hard | 30–60 min | 2–3 business days for brand verification, about 10 business days for sensitive scopes, about 6 weeks for restricted scopes (security assessment not included) |
+| App | Difficulty | Hands-on time to first test | Wait for review | Composio-managed app? |
+|---|---|---|---|---|
+| GitHub | Easy | 15–30 min | None for ordinary OAuth use; no fixed timeline for a Marketplace listing | Yes |
+| Notion | Easy | 20–40 min | None for OAuth use; 5–10 business days for Marketplace review | Yes |
+| Microsoft Outlook (Graph) | Medium | 30–60 min | None for single-tenant use; about 3–5 business days for publisher verification when it's required | Yes |
+| Shopify | Medium | 30–60 min | None for custom distribution; about 30 days for public review (community-reported, marked uncertain) | **No: bring your own** |
+| Slack | Medium | 30–90 min | None for a private app; Slack publishes no fixed review time for its Marketplace | Yes |
+| Zoom | Medium | 45–90 min | None for private apps; no fixed review time for the Marketplace | Yes |
+| Gmail | Hard | 30–60 min | 2–3 business days for brand verification, about 10 business days for sensitive scopes, about 6 weeks for restricted scopes (security assessment not included) | Yes |
+| Xero *(generated live)* | Medium | 30–60 min | None for private testing; no official certification SLA found | **No: bring your own** |
 
-These apps were picked to cover the range: self-serve and instant (GitHub, Notion), tenant and consent complexity (Microsoft), marketplace review (Shopify, Slack, Zoom), and the hardest common case, Google restricted scopes (Gmail).
+These apps were picked to cover the range: self-serve and instant (GitHub, Notion), tenant and consent complexity (Microsoft), marketplace review (Shopify, Slack, Zoom), and the hardest common case, Google restricted scopes (Gmail). Xero was typed into the deployed site and researched live in about two minutes; it is stored in the database, not in `data/guides/`.
 
 ## Key decisions
 
@@ -56,7 +59,7 @@ These apps were picked to cover the range: self-serve and instant (GitHub, Notio
 | Label every step **agent**, **you**, or **agent helps, you finish** | The brief asks where an agent helps and where the developer takes over. Creating accounts, accepting legal terms, payment, domain proof and demo videos stay with the developer. |
 | **Code enforces evidence**, not the prompt | Models over-claim. After generation, code checks every cited URL and check ID against what the run actually observed. It drops citations to pages the agent never saw and downgrades the claim. Each guide shows how many claims were adjusted. |
 | The agent **tries what is safe to try** | It checks that portal URLs are live and whether they need a login, reads OAuth discovery documents, and sends a harmless authorize request with a fake client ID. Those results are the "tested" evidence. It never signs up, signs in or submits an app. |
-| Code checks Composio's managed-app status before the agent starts | Code reads Composio's public managed-auth directory, so "can I start on Composio's app today?" is never a model guess. |
+| Code asks **Composio's toolkit API** before the agent starts | "Can I start on Composio's managed app today?", which fields Composio's auth config needs, and which redirect URI to register are never model guesses. The agent receives them as a check and must use them verbatim, which makes the Composio steps "tested". Without a Composio key, the public managed-auth directory is the fallback. |
 | Works with either model provider | One interface, with adapters for Anthropic and OpenAI on their official SDKs. Each uses its own built-in web search plus the shared probe tools. Config sets the default, and the home page lets you pick when both are configured. |
 | Deep links are marked **checked** or **unverified** | Links the agent opened during research are "checked"; links it only suggested are "unverified". |
 | A small, varied library plus live generation | Seven well-researched guides rather than 100 thin ones. [scripts/build_library.py](scripts/build_library.py) uses the same agent as the site, so growing to 100 is a batch run plus human review. |
@@ -124,7 +127,7 @@ All settings are read in one place, [app/config/settings.py](app/config/settings
 | `OPENAI_API_KEY` + `OPENAI_MODEL` | One model key is required | Enables OpenAI |
 | `LLM_PROVIDER` | No | Default provider: `anthropic` or `openai` |
 | `DATABASE_URL` | No | Postgres (Supabase). Use the **Session pooler** string: the direct `db.<project>.supabase.co` host is IPv6-only. Without it, generated guides are saved to `data/generated/`. |
-| `COMPOSIO_API_KEY` | No | Uses Composio's toolkit API for the managed-app check. Without it, the public managed-auth directory is used. |
+| `COMPOSIO_API_KEY` | No | Uses Composio's toolkit API for auth methods, auth config fields, redirect URI and managed status. Without it, only the public managed-auth directory is used. |
 | `GENERATE_RATE_LIMIT_PER_HOUR` | No | Live runs cost money, so they are limited per IP (default 10/hour). Global hourly and daily caps also apply. |
 
 ## Tests and lint
@@ -201,7 +204,14 @@ Each feature module follows the same pattern. `*_router.py` holds thin HTTP hand
 
 ## Deploy
 
-[render.yaml](render.yaml) defines one Render web service. It runs a single worker on purpose, because live runs are tracked in memory. Set the secret environment variables in the Render dashboard and use Supabase for `DATABASE_URL`: Render's disk is wiped on every restart, so without a database, live-generated guides disappear.
+The live app runs on a Linux VPS: **Nginx (HTTPS) → uvicorn on 127.0.0.1:8076 under systemd → Supabase**.
+
+- [deploy/composio.service](deploy/composio.service): the systemd unit. It runs a single worker on purpose, because live runs are tracked in memory.
+- [deploy/nginx-composio.conf](deploy/nginx-composio.conf): the Nginx site. Response buffering is off so live progress and chat answers stream, and `X-Forwarded-For` is overwritten so the per-IP rate limit can't be dodged.
+- HTTPS without a domain: `147-93-27-222.sslip.io` is a free hostname that resolves to the server's IP, so Let's Encrypt (`certbot --nginx`) can issue a certificate.
+- Production `.env` sets `APP_ENV=production` and `TRUST_PROXY=true`. Update with `uv sync --frozen --no-dev && systemctl restart composio`.
+
+[render.yaml](render.yaml) is an alternative for Render. Either way, use Supabase for `DATABASE_URL`, so live-generated guides survive restarts.
 
 ## Limitations
 
