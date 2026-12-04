@@ -28,13 +28,26 @@ async def ctrl_run_page(request: Request, run_id: str):
     return templates.TemplateResponse(request, "pages/generate.html", context)
 
 
+def _resume_index(last_event_id: str | None) -> int:
+    try:
+        return int(last_event_id) + 1
+    except (TypeError, ValueError):
+        return 0
+
+
 @router.get("/generate/{run_id}/events")
-async def ctrl_run_events(run_id: str):
+async def ctrl_run_events(request: Request, run_id: str):
     generate_service.fun_get_run(run_id)
+    # EventSource sends Last-Event-ID when it reconnects; resume right after it
+    start = _resume_index(request.headers.get("last-event-id"))
 
     async def event_stream():
-        async for event in generate_service.fun_stream(run_id):
-            yield f"data: {json.dumps(event)}\n\n"
+        async for index, event in generate_service.fun_stream(run_id, start):
+            if event is None:
+                yield ": keep-alive\n\n"
+                continue
+
+            yield f"id: {index}\ndata: {json.dumps(event)}\n\n"
 
     headers = {"Cache-Control": "no-cache", "X-Accel-Buffering": "no"}
 

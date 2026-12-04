@@ -107,24 +107,33 @@ def fun_get_run(run_id: str) -> RunState:
     return run
 
 
-async def fun_stream(run_id: str):
+async def fun_stream(run_id: str, start: int = 0):
+    """Yield (index, event) from `start`, so a reconnecting browser resumes without repeats.
+
+    (None, None) is a keep-alive while the run is quiet.
+    """
     run = fun_get_run(run_id)
-    index = 0
+    index = max(start, 0)
     while True:
+        timed_out = False
         async with run.changed:
             if index >= len(run.events) and not run.finished:
                 try:
                     await asyncio.wait_for(run.changed.wait(), timeout=15)
                 except TimeoutError:
-                    yield {"type": "ping"}
-                    continue
+                    timed_out = True
 
+            first = index
             pending = run.events[index:]
             index = len(run.events)
             finished = run.finished
 
-        for event in pending:
-            yield event
+        if timed_out and not pending:
+            yield None, None
+            continue
+
+        for offset, event in enumerate(pending):
+            yield first + offset, event
 
         if finished and index >= len(run.events):
             return

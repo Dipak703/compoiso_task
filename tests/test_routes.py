@@ -111,6 +111,16 @@ def test_live_generation_end_to_end(client):
     assert "search" in kinds
     assert "check" in kinds
 
+    # A reconnecting browser sends the last event ID it saw and gets only what came after
+    last_seen = len(events) - 2
+    resumed = []
+    with client.stream("GET", f"/generate/{run_id}/events", headers={"Last-Event-ID": str(last_seen)}) as stream:
+        for line in stream.iter_lines():
+            if line.startswith("data: "):
+                resumed.append(json.loads(line[6:]))
+
+    assert resumed == events[last_seen + 1:]
+
     guide = client.get("/guides/widgetly.json").json()
     assert guide["meta"]["origin"] == "generated"
     assert guide["composio"]["managed_oauth"] == "no"

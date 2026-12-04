@@ -98,12 +98,14 @@
     }
   }
 
+  const connection = document.querySelector("[data-conn]");
+  // EventSource reconnects by itself and sends the last event ID, so the server resumes without repeats
   const source = new EventSource("/generate/" + runId + "/events");
+  source.onopen = function () {
+    connection.textContent = "";
+  };
   source.onmessage = function (message) {
     const event = JSON.parse(message.data);
-    if (event.type === "ping") {
-      return;
-    }
     if (event.type === "search") {
       stats.search += 1;
       setStat("search", stats.search);
@@ -122,10 +124,14 @@
     }
   };
   source.onerror = function () {
-    if (!finished) {
-      source.close();
-      clearInterval(timer);
-      showResult('<div class="card error"><div class="card-title"><h3>Lost connection to the run</h3><span class="badge badge-amber">Disconnected</span></div><p>The guide may still finish. Reload this page to reconnect.</p></div>');
+    if (finished) {
+      return;
     }
+    if (source.readyState !== EventSource.CLOSED) {
+      connection.textContent = "Reconnecting…";
+      return;
+    }
+    clearInterval(timer);
+    showResult('<div class="card error"><div class="card-title"><h3>Lost connection to the run</h3><span class="badge badge-amber">Disconnected</span></div><p>The guide may still finish. Reload this page to reconnect.</p></div>');
   };
 })();

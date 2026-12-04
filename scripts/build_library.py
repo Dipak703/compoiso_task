@@ -36,8 +36,8 @@ async def build_one(query: str, provider_name: str | None) -> None:
     run = generate_service.RunState(query, slug_from_query(query), provider.name, provider.model)
     generate_service.state.runs[run.run_id] = run
     task = asyncio.create_task(generate_service.fun_execute(run, provider))
-    async for event in generate_service.fun_stream(run.run_id):
-        if event["type"] != "ping":
+    async for _, event in generate_service.fun_stream(run.run_id):
+        if event is not None:
             print(f"[{event['at']:>6}s] {describe(event)}", flush=True)
 
     await task
