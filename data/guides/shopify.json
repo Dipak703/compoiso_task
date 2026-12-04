@@ -1,0 +1,946 @@
+{
+  "app_name": "Shopify",
+  "website": "https://www.shopify.com",
+  "developer_portal_url": "https://dev.shopify.com/dashboard",
+  "category": "Ecommerce",
+  "summary": "Shopify supports OAuth for standalone/API-only apps, while embedded apps generally use token exchange. For a Composio integration, create an app in Shopify's Dev Dashboard, configure the exact Composio callback URL as an allowed redirection URL, and request only the Admin API scopes the agent needs. Custom distribution avoids Shopify App Store review for one store or one Plus organization; public distribution requires review, a listing, compliance work, and potentially protected-customer-data approval.",
+  "verdict": {
+    "difficulty": "medium",
+    "difficulty_reason": "The basic OAuth setup is straightforward, but Shopify's distribution choice, scope approvals, protected customer data rules, and expiring-token requirements add production complexity.",
+    "hands_on_time": "30-60 min for a custom test setup; several hours to prepare a complete public submission",
+    "approval_required": "only_for_some_uses",
+    "approval_wait": "None for custom distribution; approximately 30 days for public review is community-reported and uncertain, with longer waits possible",
+    "time_to_first_test": "30-60 min after creating the app, configuring the callback, and connecting a development store",
+    "one_line": "Custom distribution is self-serve; public multi-store distribution requires Shopify review and may take weeks."
+  },
+  "prerequisites": [
+    {
+      "evidence": "uncertain",
+      "source_urls": [],
+      "check_ids": [],
+      "text": "A Shopify account with app-development permissions is required to access the Dev Dashboard."
+    },
+    {
+      "evidence": "sourced",
+      "source_urls": [
+        "https://shopify.dev/docs/apps/build/dev-dashboard/create-apps-using-dev-dashboard"
+      ],
+      "check_ids": [],
+      "text": "You need an app name, an app URL or placeholder app URL, an allowed redirection URL for authorization-code OAuth, and the required API scopes."
+    },
+    {
+      "evidence": "sourced",
+      "source_urls": [
+        "https://shopify.dev/docs/apps/launch/shopify-app-store/best-practices?syclid=ct0c289mvvjs739inf00"
+      ],
+      "check_ids": [],
+      "text": "A public App Store submission requires a complete listing, including a privacy policy, screenshots, and a demo or demo-store experience."
+    },
+    {
+      "evidence": "sourced",
+      "source_urls": [
+        "https://shopify.dev/docs/apps/build/authentication-authorization/access-tokens"
+      ],
+      "check_ids": [],
+      "text": "Because the current date is December 4, 2026, a newly created app must use expiring offline access tokens for GraphQL Admin API or REST Admin API access."
+    }
+  ],
+  "steps": [
+    {
+      "evidence": "uncertain",
+      "source_urls": [],
+      "check_ids": [],
+      "title": "Open the Shopify Dev Dashboard",
+      "actions": [
+        {
+          "text": "Sign in to Shopify with an account that has app-development permissions.",
+          "url": "https://dev.shopify.com/dashboard"
+        },
+        {
+          "text": "Open Apps in the left navigation.",
+          "url": "https://dev.shopify.com/dashboard"
+        },
+        {
+          "text": "Click Create app, choose Start from Dev Dashboard, enter an app name, and click Create.",
+          "url": "https://dev.shopify.com/dashboard"
+        }
+      ],
+      "note": "The dashboard URL is live but requires Shopify authentication; do not confuse a Dev Dashboard app with an old private app, which can no longer be created.",
+      "actor": "you",
+      "agent_help": "Draft the app name, description, requested scopes, and configuration values before you sign in.",
+      "time_estimate": "10 min"
+    },
+    {
+      "evidence": "sourced",
+      "source_urls": [
+        "https://shopify.dev/docs/apps/build/dev-dashboard/create-apps-using-dev-dashboard",
+        "https://shopify.dev/docs/apps/build/authentication-authorization/authenticate-standalone-apps?lang=node"
+      ],
+      "check_ids": [],
+      "title": "Create and release the first app version",
+      "actions": [
+        {
+          "text": "Open the app's Versions page and click Create version.",
+          "url": "https://dev.shopify.com/dashboard"
+        },
+        {
+          "text": "Enter the app URL that Shopify should load, or use a valid placeholder if the integration has no Shopify-hosted UI.",
+          "url": "https://dev.shopify.com/dashboard"
+        },
+        {
+          "text": "Paste the exact Composio Redirect URI into Allowed redirection URL(s).",
+          "url": "https://dev.shopify.com/dashboard"
+        },
+        {
+          "text": "Add only the Admin API scopes required by the agent and release the version.",
+          "url": "https://dev.shopify.com/dashboard"
+        }
+      ],
+      "note": "Shopify compares redirect_uri values exactly; differences in scheme, hostname, path, port, or trailing slash can break authorization.",
+      "actor": "agent_assists",
+      "agent_help": "Prepare the scope list, validate the callback format, and compare the Shopify value with the Redirect URI shown in Composio before you release the version.",
+      "time_estimate": "10-20 min"
+    },
+    {
+      "evidence": "sourced",
+      "source_urls": [
+        "https://shopify.dev/docs/apps/launch/distribution",
+        "https://shopify.dev/docs/apps/launch/distribution/select-distribution-method"
+      ],
+      "check_ids": [],
+      "title": "Choose custom or public distribution",
+      "actions": [
+        {
+          "text": "Open the app's Distribution card in the Dev Dashboard or Partner Dashboard.",
+          "url": "https://dev.shopify.com/dashboard"
+        },
+        {
+          "text": "Choose Custom distribution if the app will connect one store, development stores, or stores in one Shopify Plus organization.",
+          "url": "https://dev.shopify.com/dashboard"
+        },
+        {
+          "text": "Choose Public distribution if Composio users from unrelated Shopify stores must install the same app.",
+          "url": "https://dev.shopify.com/dashboard"
+        },
+        {
+          "text": "Confirm the choice only after deciding whether Shopify App Store review and multi-store distribution are required.",
+          "url": "https://dev.shopify.com/dashboard"
+        }
+      ],
+      "note": "Shopify states that the distribution method cannot be changed after selection; custom distribution does not require App Store approval but cannot use Shopify's app billing system.",
+      "actor": "you",
+      "agent_help": "Help compare the expected user population against Shopify's custom and public distribution constraints.",
+      "time_estimate": "10 min"
+    },
+    {
+      "evidence": "sourced",
+      "source_urls": [
+        "https://shopify.dev/docs/apps/build/authentication-authorization/manage-access-scopes",
+        "https://shopify.dev/docs/api/usage/access-scopes",
+        "https://shopify.dev/docs/apps/launch/protected-customer-data"
+      ],
+      "check_ids": [],
+      "title": "Request any restricted data access",
+      "actions": [
+        {
+          "text": "List every scope the agent actually needs, preferring read scopes and avoiding broad write scopes unless required.",
+          "url": "https://shopify.dev/docs/api/usage/access-scopes"
+        },
+        {
+          "text": "If the app reads customer, order, fulfillment, checkout, or related personal data, open Access requests in the app's Settings and configure protected customer data access.",
+          "url": "https://dev.shopify.com/dashboard"
+        },
+        {
+          "text": "For public distribution, provide the business reason, data-minimization details, and data-protection information for each protected customer-data level or protected field.",
+          "url": "https://shopify.dev/docs/apps/launch/protected-customer-data"
+        },
+        {
+          "text": "Release a new app version after changing scopes, then have the merchant approve newly requested scopes during installation or reauthorization.",
+          "url": "https://dev.shopify.com/dashboard"
+        }
+      ],
+      "note": "Development stores can test protected customer data after configuration, but public apps may require Shopify review before equivalent production access is available.",
+      "actor": "agent_assists",
+      "agent_help": "Draft scope justifications, data-flow descriptions, privacy-policy language, and a minimum-data rationale; the developer must submit and accept Shopify's declarations.",
+      "time_estimate": "15-45 min, longer for protected data"
+    },
+    {
+      "evidence": "sourced",
+      "source_urls": [
+        "https://shopify.dev/docs/apps/launch/app-store-review/submit-app-for-review",
+        "https://shopify.dev/docs/apps/launch/shopify-app-store/app-store-requirements?trk=public_post_comment-text"
+      ],
+      "check_ids": [],
+      "title": "Prepare and submit a public app for review",
+      "actions": [
+        {
+          "text": "Open the Shopify App Store review page from the app's public distribution workflow.",
+          "url": "https://shopify.dev/docs/apps/launch/app-store-review/submit-app-for-review"
+        },
+        {
+          "text": "Complete the app URLs, compliance webhooks, 1200-by-1200 app icon, API contact, emergency contact, primary language, and App Store listing.",
+          "url": "https://shopify.dev/docs/apps/launch/app-store-review/submit-app-for-review"
+        },
+        {
+          "text": "Add a working privacy policy, screenshots, test credentials or test-store instructions, and a step-by-step demo screencast.",
+          "url": "https://shopify.dev/docs/apps/launch/shopify-app-store/app-store-requirements?trk=public_post_comment-text"
+        },
+        {
+          "text": "Run Shopify's automated checks, fix all failures, and submit the completed app for review.",
+          "url": "https://shopify.dev/docs/apps/launch/app-store-review/submit-app-for-review"
+        }
+      ],
+      "note": "Shopify does not publish a guaranteed review SLA. Community reports, including a Shopify staff reply, have cited roughly 30 days during a 2026 backlog; treat that as uncertain planning guidance, not a commitment.",
+      "actor": "agent_assists",
+      "agent_help": "Draft the listing, privacy-policy checklist, reviewer instructions, scope explanations, and demo script; the developer must provide truthful credentials, record or approve the demo, submit the app, and respond to reviewers.",
+      "time_estimate": "2-8 hours of preparation"
+    },
+    {
+      "evidence": "tested",
+      "source_urls": [],
+      "check_ids": [
+        "chk_1"
+      ],
+      "title": "Create the Composio custom OAuth configuration",
+      "actions": [
+        {
+          "text": "Sign in to Composio and open Auth Configs.",
+          "url": "https://app.composio.dev/settings/auth-configs"
+        },
+        {
+          "text": "Click Create, choose the Shopify toolkit, select OAuth2, and choose Use your own developer credentials.",
+          "url": "https://app.composio.dev/settings/auth-configs"
+        },
+        {
+          "text": "Paste Shopify's client ID and client secret into the Composio form.",
+          "url": "https://app.composio.dev/settings/auth-configs"
+        },
+        {
+          "text": "Enter the same Shopify scopes used in the released app version and save the auth configuration.",
+          "url": "https://app.composio.dev/settings/auth-configs"
+        }
+      ],
+      "note": "The Composio settings URL redirects through authentication and could not be independently opened without a logged-in session; use the dashboard's current Auth Configs navigation if the path changes.",
+      "actor": "agent_assists",
+      "agent_help": "Prepare the client ID, scope string, and field mapping; the developer must sign in, handle secrets, and save the configuration.",
+      "time_estimate": "5-10 min"
+    },
+    {
+      "evidence": "sourced",
+      "source_urls": [
+        "https://shopify.dev/docs/apps/build/authentication-authorization/authenticate-standalone-apps?lang=node"
+      ],
+      "check_ids": [
+        "chk_5",
+        "chk_7"
+      ],
+      "title": "Connect and test a Shopify store",
+      "actions": [
+        {
+          "text": "Copy the Redirect URI displayed by the Composio auth-config form.",
+          "url": "https://app.composio.dev/settings/auth-configs"
+        },
+        {
+          "text": "Verify that the exact URI is present under Shopify app Versions → Allowed redirection URL(s), then release the version if it changed.",
+          "url": "https://dev.shopify.com/dashboard"
+        },
+        {
+          "text": "In Composio, start Connect Account for the Shopify auth configuration and enter the merchant's myshopify.com store when prompted.",
+          "url": "https://app.composio.dev/settings/auth-configs"
+        },
+        {
+          "text": "Approve the requested scopes in Shopify and run a harmless read-only toolkit action, such as retrieving shop or product metadata.",
+          "url": "https://app.composio.dev/settings/auth-configs"
+        }
+      ],
+      "note": "Shopify's standalone OAuth authorization endpoint is store-specific, normally https://{shop}.myshopify.com/admin/oauth/authorize; the live endpoint redirected the probe to Shopify's admin authorization page.",
+      "actor": "you",
+      "agent_help": "Check the callback string, scope set, authorization URL shape, and expected test action before the developer authorizes the store.",
+      "time_estimate": "10-20 min"
+    },
+    {
+      "evidence": "sourced",
+      "source_urls": [
+        "https://shopify.dev/docs/apps/build/authentication-authorization/access-tokens",
+        "https://shopify.dev/docs/apps/build/authentication-authorization/authenticate-standalone-apps?lang=node"
+      ],
+      "check_ids": [],
+      "title": "Implement token storage and refresh expectations",
+      "actions": [
+        {
+          "text": "Store Shopify access and refresh tokens server-side, keyed by the connected store and app client ID.",
+          "url": ""
+        },
+        {
+          "text": "Request expiring offline access tokens and persist expires_in, refresh_token, and refresh_token_expires_in from the token response.",
+          "url": "https://shopify.dev/docs/apps/build/authentication-authorization/authenticate-standalone-apps?lang=node"
+        },
+        {
+          "text": "Refresh the offline access token before expiry and replace the stored token pair after a successful refresh.",
+          "url": "https://shopify.dev/docs/apps/build/authentication-authorization/access-tokens"
+        },
+        {
+          "text": "Send the current access token in the X-Shopify-Access-Token header for Admin API calls.",
+          "url": "https://shopify.dev/docs/apps/build/authentication-authorization/access-tokens"
+        }
+      ],
+      "note": "New apps created on or after December 1, 2026 must use expiring offline tokens; an expiring access token lasts about one hour and its refresh token is issued for about 90 days, subject to Shopify's returned values.",
+      "actor": "agent",
+      "agent_help": "",
+      "time_estimate": "30-90 min engineering time"
+    }
+  ],
+  "approval": {
+    "evidence": "sourced",
+    "source_urls": [
+      "https://shopify.dev/docs/apps/launch/distribution",
+      "https://shopify.dev/docs/apps/launch/app-store-review/submit-app-for-review",
+      "https://shopify.dev/docs/apps/launch/protected-customer-data"
+    ],
+    "check_ids": [],
+    "summary": "Custom distribution does not require Shopify App Store approval. Public distribution requires App Store review. Public apps using protected customer data may also need access requests and data-protection review. Shopify's official documentation describes the required preparation and review gates but does not provide a guaranteed review duration.",
+    "when_needed": "Approval is needed for public distribution, public App Store listing, and certain protected customer-data or individually restricted API scopes. It is generally not needed for a custom app limited to one store, a Plus organization, or development stores.",
+    "typical_wait": "None for custom distribution. For public distribution, plan for several weeks; a Shopify staff community response in March 2026 cited approximately 30 days, but this is uncertain and backlog-dependent.",
+    "reviewers_check": [
+      "The app is functional and not a beta or incomplete submission.",
+      "The app listing, privacy policy, screenshots, URLs, contacts, and test instructions are complete and accurate.",
+      "The app uses required compliance webhooks and follows App Store requirements.",
+      "The demo screencast clearly shows onboarding and core functionality.",
+      "Requested protected customer data is minimized and justified.",
+      "The app uses approved scopes and complies with Shopify's billing, security, and platform policies."
+    ]
+  },
+  "nuances": [
+    {
+      "evidence": "sourced",
+      "source_urls": [
+        "https://shopify.dev/docs/apps/launch/distribution"
+      ],
+      "check_ids": [],
+      "text": "Public distribution supports installation across multiple Shopify stores and requires approval; custom distribution is limited to one store, stores in one Plus organization, or development stores and does not require App Store approval."
+    },
+    {
+      "evidence": "sourced",
+      "source_urls": [
+        "https://shopify.dev/docs/apps/build/authentication-authorization/access-tokens"
+      ],
+      "check_ids": [],
+      "text": "Apps created on or after December 1, 2026 must use expiring offline access tokens for GraphQL Admin API or REST Admin API requests; public apps had an earlier April 1, 2026 deadline."
+    },
+    {
+      "evidence": "sourced",
+      "source_urls": [
+        "https://shopify.dev/docs/apps/build/authentication-authorization/access-tokens",
+        "https://shopify.dev/docs/apps/build/authentication-authorization/authenticate-standalone-apps?lang=node"
+      ],
+      "check_ids": [],
+      "text": "An expiring offline access token lasts 1 hour by the documented default and includes a refresh token with a documented 90-day lifetime; always use the expires_in values returned by Shopify rather than hard-coding durations."
+    },
+    {
+      "evidence": "sourced",
+      "source_urls": [
+        "https://shopify.dev/docs/apps/build/authentication-authorization/access-tokens"
+      ],
+      "check_ids": [],
+      "text": "Online access tokens are tied to a staff member and expire after 24 hours or when that user logs out; background agent work should generally use an offline token."
+    },
+    {
+      "evidence": "sourced",
+      "source_urls": [
+        "https://shopify.dev/docs/apps/build/authentication-authorization/manage-access-scopes"
+      ],
+      "check_ids": [],
+      "text": "A write scope includes its matching read scope, and orders access normally covers only the last 60 days unless read_all_orders is requested alongside a compatible order scope."
+    },
+    {
+      "evidence": "sourced",
+      "source_urls": [
+        "https://shopify.dev/docs/apps/launch/protected-customer-data"
+      ],
+      "check_ids": [],
+      "text": "Customer names, addresses, emails, and phone numbers are individually protected fields; public apps need access requests and may undergo data-protection review for these fields."
+    },
+    {
+      "evidence": "sourced",
+      "source_urls": [
+        "https://shopify.dev/docs/apps/launch/app-store-review/submit-app-for-review"
+      ],
+      "check_ids": [],
+      "text": "Shopify limits organizations to one new app in review at a time and requires each already-published app to have at least 10 paid installs before submitting another new app."
+    },
+    {
+      "evidence": "sourced",
+      "source_urls": [
+        "https://shopify.dev/docs/apps/build/authentication-authorization/authenticate-standalone-apps?lang=node"
+      ],
+      "check_ids": [
+        "chk_7"
+      ],
+      "text": "For standalone/API-only OAuth, the authorization URL is store-specific and uses the shop's /admin/oauth/authorize path; Shopify returns an authorization code that is exchanged at the store's /admin/oauth/access_token endpoint."
+    }
+  ],
+  "blockers": [
+    {
+      "evidence": "sourced",
+      "source_urls": [
+        "https://shopify.dev/docs/apps/launch/distribution"
+      ],
+      "check_ids": [],
+      "title": "Choosing the wrong distribution model",
+      "detail": "Shopify says the distribution method cannot be changed after selection. Choosing custom distribution blocks unrelated stores; choosing public distribution adds App Store review and listing requirements.",
+      "how_to_unblock": "Decide the target store population before selecting distribution. If the wrong model was already selected, create a correctly configured production app rather than assuming the selection can be edited."
+    },
+    {
+      "evidence": "sourced",
+      "source_urls": [
+        "https://shopify.dev/docs/apps/launch/protected-customer-data",
+        "https://shopify.dev/docs/api/usage/access-scopes"
+      ],
+      "check_ids": [],
+      "title": "Protected customer data or restricted scopes",
+      "detail": "Customer fields and some specialized scopes require additional access requests, justification, technical controls, and sometimes Shopify review.",
+      "how_to_unblock": "Reduce the requested data to the minimum necessary, document the data flow and retention, complete Access requests, and submit the required evidence. Avoid restricted scopes unless they are core to the product."
+    },
+    {
+      "evidence": "sourced",
+      "source_urls": [
+        "https://shopify.dev/docs/apps/launch/app-store-review/submit-app-for-review"
+      ],
+      "check_ids": [],
+      "title": "Incomplete or failing public submission",
+      "detail": "Shopify warns that errors, incomplete submissions, beta apps, failed automated checks, missing test instructions, or unresolved review feedback can delay or prevent approval.",
+      "how_to_unblock": "Run every automated check, verify the reviewer account and demo store, provide a reachable screencast, complete the listing and privacy materials, and respond to reviewer requests through the dashboard and submission email."
+    },
+    {
+      "evidence": "sourced",
+      "source_urls": [
+        "https://shopify.dev/docs/apps/build/dev-dashboard/create-apps-using-dev-dashboard",
+        "https://shopify.dev/docs/apps/build/authentication-authorization/authenticate-standalone-apps?lang=node"
+      ],
+      "check_ids": [
+        "chk_5",
+        "chk_7"
+      ],
+      "title": "Redirect URI mismatch",
+      "detail": "Shopify requires the redirect_uri in the OAuth request to exactly match an allowed redirection URL configured on the app version.",
+      "how_to_unblock": "Copy the Redirect URI from Composio rather than retyping it, paste it into Shopify's Allowed redirection URL(s), release the version, and compare scheme, host, path, port, and trailing slash character by character."
+    },
+    {
+      "evidence": "sourced",
+      "source_urls": [
+        "https://shopify.dev/docs/apps/build/authentication-authorization/access-tokens"
+      ],
+      "check_ids": [],
+      "title": "Incorrect token lifecycle implementation",
+      "detail": "New apps need expiring offline tokens and refresh handling. Treating the one-hour access token as permanent will eventually cause agent actions to fail.",
+      "how_to_unblock": "Store the refresh token securely, refresh before expiry, rotate the stored token pair after refresh, and reauthorize the merchant when the refresh token expires or is revoked."
+    }
+  ],
+  "technical": [
+    {
+      "evidence": "tested",
+      "source_urls": [],
+      "check_ids": [
+        "chk_7"
+      ],
+      "label": "Authorization URL",
+      "value": "https://{shop}.myshopify.com/admin/oauth/authorize?client_id={client_id}&scope={scopes}&redirect_uri={redirect_uri}&state={nonce}; the tested endpoint redirected to https://admin.shopify.com/store/example/oauth/authorize."
+    },
+    {
+      "evidence": "sourced",
+      "source_urls": [
+        "https://shopify.dev/docs/apps/build/authentication-authorization/authenticate-standalone-apps?lang=node"
+      ],
+      "check_ids": [],
+      "label": "Token URL",
+      "value": "POST https://{shop}.myshopify.com/admin/oauth/access_token."
+    },
+    {
+      "evidence": "sourced",
+      "source_urls": [
+        "https://shopify.dev/docs/apps/build/authentication-authorization/authenticate-standalone-apps?lang=node"
+      ],
+      "check_ids": [],
+      "label": "Authorization code grant",
+      "value": "Use the authorization code grant for standalone or API-only apps: send the merchant to Shopify, validate state, HMAC, and shop, then exchange the code for an access token."
+    },
+    {
+      "evidence": "sourced",
+      "source_urls": [
+        "https://shopify.dev/docs/apps/build/authentication-authorization/authenticate-standalone-apps?lang=node"
+      ],
+      "check_ids": [],
+      "label": "Required OAuth parameters",
+      "value": "client_id, scope, redirect_uri, and a randomly generated state value. The redirect_uri must exactly match a configured callback."
+    },
+    {
+      "evidence": "uncertain",
+      "source_urls": [],
+      "check_ids": [],
+      "label": "PKCE",
+      "value": "The reviewed Shopify Admin API authorization-code documentation does not establish that Composio's Admin API OAuth flow requires or exposes PKCE. Confirm Composio's Shopify toolkit implementation before depending on PKCE."
+    },
+    {
+      "evidence": "sourced",
+      "source_urls": [
+        "https://shopify.dev/docs/apps/build/authentication-authorization/access-tokens"
+      ],
+      "check_ids": [],
+      "label": "Refresh tokens",
+      "value": "Expiring offline access tokens include refresh_token and refresh_token_expires_in. Refresh the token server-side and store the newly issued token pair."
+    },
+    {
+      "evidence": "sourced",
+      "source_urls": [
+        "https://shopify.dev/docs/apps/build/authentication-authorization/access-tokens"
+      ],
+      "check_ids": [],
+      "label": "Token lifetimes",
+      "value": "Expiring offline access token: documented default of 1 hour; refresh token: documented default of 90 days; online token: 24 hours or until logout. Read returned expiry fields instead of hard-coding."
+    },
+    {
+      "evidence": "sourced",
+      "source_urls": [
+        "https://shopify.dev/docs/apps/build/authentication-authorization/access-tokens"
+      ],
+      "check_ids": [],
+      "label": "API header",
+      "value": "Send the Admin API access token in the X-Shopify-Access-Token header."
+    }
+  ],
+  "agent_split": {
+    "agent_can": [
+      "Research Shopify's current app, distribution, OAuth, scope, and review requirements.",
+      "Draft the scope list, protected-data justification, privacy-policy checklist, App Store listing, reviewer instructions, and demo script.",
+      "Validate callback formatting and compare the Composio Redirect URI with Shopify's allowed URL field.",
+      "Prepare a harmless read-only test plan and token-refresh implementation checklist."
+    ],
+    "you_must": [
+      "Create or access the Shopify account and accept applicable Shopify terms.",
+      "Create the Shopify app, copy or rotate the client secret, and choose the distribution model.",
+      "Provide or authorize a real Shopify store and approve the OAuth consent screen.",
+      "Submit a public app for review, provide truthful test credentials and demo materials, and communicate with Shopify reviewers.",
+      "Sign in to Composio and save the custom OAuth configuration containing the client secret.",
+      "Approve billing, privacy, data-protection, or partner-program decisions that require business or legal judgment."
+    ]
+  },
+  "open_questions": [
+    "Will Composio's Shopify toolkit call the Admin API, Storefront API, Customer Account API, or more than one? Each API can use different authentication and scope conventions.",
+    "Which exact Shopify scopes does the agent need? Confirm them from the toolkit actions before creating the released app version.",
+    "Will users connect unrelated Shopify stores, or only one merchant's store or stores in the same Shopify Plus organization? This determines custom versus public distribution.",
+    "Does the Composio Shopify implementation request expiring offline tokens and automatically refresh them? Confirm this before launch because apps created on or after December 1, 2026 must use expiring offline tokens for Admin API access.",
+    "Does the integration need customer names, addresses, emails, phone numbers, orders older than 60 days, theme-file writes, disputes, or other restricted access? If so, plan for additional Shopify requests or exemptions.",
+    "Shopify's OAuth discovery probe returned a Customer Account API discovery document rather than the store-specific Admin API authorization flow; do not substitute those discovery endpoints for the Admin API OAuth URLs documented above.",
+    "Shopify does not publish a guaranteed App Store review SLA. Community reports in 2026 mentioned roughly 30 days during a backlog, but the developer should plan for a longer and variable wait."
+  ],
+  "slug": "shopify",
+  "composio": {
+    "managed_oauth": "no",
+    "detail": "Composio has no managed OAuth app for Shopify: register your own OAuth app with the provider, then create a custom auth config in Composio. Its auth config form asks for: Client id, Client secret. Redirect URI to register with the provider: https://backend.composio.dev/api/v1/auth-apps/add",
+    "source_url": "https://docs.composio.dev/toolkits/shopify",
+    "toolkit_slug": "shopify",
+    "auth_schemes": [
+      {
+        "mode": "OAUTH2",
+        "managed": false,
+        "config_fields": [
+          "Client id",
+          "Client secret"
+        ],
+        "optional_fields": [],
+        "redirect_uri": "https://backend.composio.dev/api/v1/auth-apps/add",
+        "default_scopes": "read_products,write_products,read_orders,write_orders,read_customers,write_customers,read_inventory,write_inventory,read_fulfillments,write_fulfillments,read_assigned_fulfillment_orders,write_assigned_fulfillment_orders,read_content,write_content,read_themes,write_themes,read_locations,read_shipping,write_shipping,read_gift_cards,write_gift_cards,read_script_tags,write_script_tags,read_marketing_events,write_marketing_events,read_price_rules,write_price_rules,read_discounts,write_discounts,read_draft_orders,write_draft_orders,read_metaobjects,write_metaobjects,read_webhooks,write_webhooks,read_publications",
+        "connect_fields": [
+          "Store Subdomain"
+        ],
+        "authorization_url": "https://{{subdomain}}.myshopify.com/admin/oauth/authorize",
+        "token_url": "https://{{subdomain}}.myshopify.com/admin/oauth/access_token"
+      },
+      {
+        "mode": "S2S_OAUTH2",
+        "managed": false,
+        "config_fields": [
+          "Client ID",
+          "Client Secret"
+        ],
+        "optional_fields": [],
+        "redirect_uri": "",
+        "default_scopes": "",
+        "connect_fields": [
+          "Store Subdomain"
+        ],
+        "authorization_url": "",
+        "token_url": ""
+      }
+    ],
+    "auth_guide_url": "",
+    "checked_via": "api"
+  },
+  "sources": [
+    {
+      "url": "https://docs.composio.dev/toolkits/managed-auth",
+      "title": "Composio: Managed OAuth apps",
+      "kind": "fetched",
+      "status_code": 200
+    },
+    {
+      "url": "https://shopify.dev/docs/apps/build/dev-dashboard/create-apps-using-dev-dashboard",
+      "title": "Create apps using the Dev Dashboard",
+      "kind": "fetched",
+      "status_code": 200
+    },
+    {
+      "url": "https://shopify.dev/docs/apps/launch/distribution",
+      "title": "About app distribution",
+      "kind": "fetched",
+      "status_code": 200
+    },
+    {
+      "url": "https://shopify.dev/docs/apps/launch/app-store-review/submit-app-for-review",
+      "title": "Submit your app for review",
+      "kind": "fetched",
+      "status_code": 200
+    },
+    {
+      "url": "https://shopify.dev/docs/apps/build/authentication-authorization/authenticate-standalone-apps?lang=node",
+      "title": "Authenticate a standalone or API-only app",
+      "kind": "fetched",
+      "status_code": 200
+    },
+    {
+      "url": "https://shopify.dev/docs/apps/build/authentication-authorization/access-tokens",
+      "title": "Access tokens",
+      "kind": "fetched",
+      "status_code": 200
+    },
+    {
+      "url": "https://shopify.dev/docs/apps/build/authentication-authorization/manage-access-scopes",
+      "title": "Manage access scopes",
+      "kind": "fetched",
+      "status_code": 200
+    },
+    {
+      "url": "https://example.myshopify.com/.well-known/openid-configuration",
+      "title": "OAuth discovery document",
+      "kind": "fetched",
+      "status_code": 200
+    },
+    {
+      "url": "https://shopify.dev/docs/apps/launch/protected-customer-data",
+      "title": "",
+      "kind": "search_result",
+      "status_code": null
+    },
+    {
+      "url": "https://shopify.dev/docs/api/usage/access-scopes",
+      "title": "",
+      "kind": "search_result",
+      "status_code": null
+    },
+    {
+      "url": "https://shopify.dev/docs/apps/launch/distribution/select-distribution-method",
+      "title": "",
+      "kind": "search_result",
+      "status_code": null
+    },
+    {
+      "url": "https://shopify.dev/docs/apps/launch/shopify-app-store/app-store-requirements?trk=public_post_comment-text",
+      "title": "",
+      "kind": "search_result",
+      "status_code": null
+    },
+    {
+      "url": "https://shopify.dev/docs/apps/launch/shopify-app-store/best-practices?syclid=ct0c289mvvjs739inf00",
+      "title": "",
+      "kind": "search_result",
+      "status_code": null
+    }
+  ],
+  "checks": [
+    {
+      "check_id": "chk_1",
+      "name": "Composio managed OAuth directory",
+      "target": "https://docs.composio.dev/toolkits/managed-auth",
+      "passed": true,
+      "summary": "Composio lists Shopify as 'bring your own OAuth app': you must register an app with the provider before users can connect."
+    },
+    {
+      "check_id": "chk_2",
+      "name": "URL reachable",
+      "target": "https://dev.shopify.com/dashboard",
+      "passed": false,
+      "summary": "HTTP 403"
+    },
+    {
+      "check_id": "chk_3",
+      "name": "URL reachable",
+      "target": "https://shopify.dev/docs/apps/build/dev-dashboard/create-apps-using-dev-dashboard",
+      "passed": true,
+      "summary": "HTTP 200"
+    },
+    {
+      "check_id": "chk_4",
+      "name": "URL reachable",
+      "target": "https://shopify.dev/docs/apps/launch/app-store-review/submit-app-for-review",
+      "passed": true,
+      "summary": "HTTP 200"
+    },
+    {
+      "check_id": "chk_5",
+      "name": "URL reachable",
+      "target": "https://shopify.dev/docs/apps/build/authentication-authorization/authenticate-standalone-apps?lang=node",
+      "passed": true,
+      "summary": "HTTP 200"
+    },
+    {
+      "check_id": "chk_6",
+      "name": "OAuth discovery document",
+      "target": "https://example.myshopify.com/.well-known/openid-configuration",
+      "passed": true,
+      "summary": "Found; authorize: https://shopify.com/authentication/2442/oauth/authorize"
+    },
+    {
+      "check_id": "chk_7",
+      "name": "Authorize endpoint responds",
+      "target": "https://example.myshopify.com/admin/oauth/authorize?client_id=fake-client-id&scope=read_products&redirect_uri=https%3A%2F%2Fexample.com%2Fcallback&state=fake-state",
+      "passed": true,
+      "summary": "HTTP 200 in 1.5s"
+    },
+    {
+      "check_id": "chk_8",
+      "name": "URL reachable",
+      "target": "https://app.composio.dev/settings/auth-configs",
+      "passed": false,
+      "summary": "Request failed: More than 5 redirects (last: https://workos.composio.dev/user_management/authorize?client_id=client_01JY0ZDGPXMB4R2FBRV…"
+    },
+    {
+      "check_id": "chk_9",
+      "name": "URL reachable",
+      "target": "https://shopify.dev/docs/api/usage/access-scopes",
+      "passed": true,
+      "summary": "HTTP 200"
+    },
+    {
+      "check_id": "chk_10",
+      "name": "URL reachable",
+      "target": "https://shopify.dev/docs/apps/launch/protected-customer-data",
+      "passed": true,
+      "summary": "HTTP 200"
+    }
+  ],
+  "research_log": [
+    {
+      "type": "status",
+      "message": "Researching shopify with gpt-5.6-luna",
+      "at": 0.1
+    },
+    {
+      "type": "status",
+      "message": "Checking Composio's managed OAuth directory",
+      "at": 0.1
+    },
+    {
+      "type": "check",
+      "check_id": "chk_1",
+      "name": "Composio managed OAuth directory",
+      "target": "https://docs.composio.dev/toolkits/managed-auth",
+      "passed": true,
+      "summary": "Composio lists Shopify as 'bring your own OAuth app': you must register an app with the provider before users can connect.",
+      "at": 0.2
+    },
+    {
+      "type": "search",
+      "query": "site:shopify.dev OAuth app create app client credentials redirect URI scopes Shopify app setup",
+      "at": 12.3
+    },
+    {
+      "type": "search",
+      "query": "site:shopify.dev Shopify app distribution public custom app review OAuth scopes",
+      "at": 12.3
+    },
+    {
+      "type": "search",
+      "query": "site:shopify.dev Shopify OAuth access token offline online access modes refresh token",
+      "at": 12.3
+    },
+    {
+      "type": "search",
+      "query": "site:shopify.dev Shopify app review timeline protected customer data scopes",
+      "at": 12.3
+    },
+    {
+      "type": "search",
+      "query": "site:shopify.dev Dev Dashboard create app Shopify app setup redirect URLs app URL",
+      "at": 12.3
+    },
+    {
+      "type": "search",
+      "query": "site:shopify.dev submitting app Shopify App Store review requirements privacy policy screenshots demo video",
+      "at": 12.3
+    },
+    {
+      "type": "search",
+      "query": "site:shopify.dev authenticate standalone API-only app authorization code grant Shopify authorize URL",
+      "at": 12.3
+    },
+    {
+      "type": "fetch",
+      "url": "https://shopify.dev/docs/apps/build/dev-dashboard/create-apps-using-dev-dashboard",
+      "ok": true,
+      "status": 200,
+      "title": "Create apps using the Dev Dashboard",
+      "at": 14.4
+    },
+    {
+      "type": "fetch",
+      "url": "https://shopify.dev/docs/apps/launch/distribution",
+      "ok": true,
+      "status": 200,
+      "title": "About app distribution",
+      "at": 16.1
+    },
+    {
+      "type": "fetch",
+      "url": "https://shopify.dev/docs/apps/launch/app-store-review/submit-app-for-review",
+      "ok": true,
+      "status": 200,
+      "title": "Submit your app for review",
+      "at": 18.1
+    },
+    {
+      "type": "fetch",
+      "url": "https://shopify.dev/docs/apps/build/authentication-authorization/authenticate-standalone-apps?lang=node",
+      "ok": true,
+      "status": 200,
+      "title": "Authenticate a standalone or API-only app",
+      "at": 20.3
+    },
+    {
+      "type": "fetch",
+      "url": "https://shopify.dev/docs/apps/build/authentication-authorization/access-tokens",
+      "ok": true,
+      "status": 200,
+      "title": "Access tokens",
+      "at": 22.4
+    },
+    {
+      "type": "fetch",
+      "url": "https://shopify.dev/docs/apps/build/authentication-authorization/manage-access-scopes",
+      "ok": true,
+      "status": 200,
+      "title": "Manage access scopes",
+      "at": 24.5
+    },
+    {
+      "type": "check",
+      "check_id": "chk_2",
+      "name": "URL reachable",
+      "target": "https://dev.shopify.com/dashboard",
+      "passed": false,
+      "summary": "HTTP 403",
+      "at": 24.7
+    },
+    {
+      "type": "check",
+      "check_id": "chk_3",
+      "name": "URL reachable",
+      "target": "https://shopify.dev/docs/apps/build/dev-dashboard/create-apps-using-dev-dashboard",
+      "passed": true,
+      "summary": "HTTP 200",
+      "at": 27.5
+    },
+    {
+      "type": "check",
+      "check_id": "chk_4",
+      "name": "URL reachable",
+      "target": "https://shopify.dev/docs/apps/launch/app-store-review/submit-app-for-review",
+      "passed": true,
+      "summary": "HTTP 200",
+      "at": 29.2
+    },
+    {
+      "type": "check",
+      "check_id": "chk_5",
+      "name": "URL reachable",
+      "target": "https://shopify.dev/docs/apps/build/authentication-authorization/authenticate-standalone-apps?lang=node",
+      "passed": true,
+      "summary": "HTTP 200",
+      "at": 31.4
+    },
+    {
+      "type": "check",
+      "check_id": "chk_6",
+      "name": "OAuth discovery document",
+      "target": "https://example.myshopify.com/.well-known/openid-configuration",
+      "passed": true,
+      "summary": "Found; authorize: https://shopify.com/authentication/2442/oauth/authorize",
+      "at": 39.2
+    },
+    {
+      "type": "check",
+      "check_id": "chk_7",
+      "name": "Authorize endpoint responds",
+      "target": "https://example.myshopify.com/admin/oauth/authorize?client_id=fake-client-id&scope=read_products&redirect_uri=https%3A%2F%2Fexample.com%2Fcallback&state=fake-state",
+      "passed": true,
+      "summary": "HTTP 200 in 1.5s",
+      "at": 40.8
+    },
+    {
+      "type": "check",
+      "check_id": "chk_8",
+      "name": "URL reachable",
+      "target": "https://app.composio.dev/settings/auth-configs",
+      "passed": false,
+      "summary": "Request failed: More than 5 redirects (last: https://workos.composio.dev/user_management/authorize?client_id=client_01JY0ZDGPXMB4R2FBRV…",
+      "at": 42.4
+    },
+    {
+      "type": "check",
+      "check_id": "chk_9",
+      "name": "URL reachable",
+      "target": "https://shopify.dev/docs/api/usage/access-scopes",
+      "passed": true,
+      "summary": "HTTP 200",
+      "at": 43.8
+    },
+    {
+      "type": "check",
+      "check_id": "chk_10",
+      "name": "URL reachable",
+      "target": "https://shopify.dev/docs/apps/launch/protected-customer-data",
+      "passed": true,
+      "summary": "HTTP 200",
+      "at": 46.8
+    },
+    {
+      "type": "search",
+      "query": "site:shopify.dev \"review\" \"business days\" app store app review Shopify",
+      "at": 107.2
+    },
+    {
+      "type": "search",
+      "query": "site:shopify.dev \"How long\" \"app review\" Shopify App Store",
+      "at": 107.2
+    },
+    {
+      "type": "search",
+      "query": "site:community.shopify.dev app review time Shopify 2026",
+      "at": 107.2
+    },
+    {
+      "type": "status",
+      "message": "Checking every claim against what the agent actually saw",
+      "at": 107.2
+    }
+  ],
+  "review": null,
+  "meta": {
+    "origin": "library",
+    "query": "shopify",
+    "provider": "openai",
+    "model": "gpt-5.6-luna",
+    "generated_at": "2026-12-04T14:30:06+00:00",
+    "duration_seconds": 107.2,
+    "evidence_adjustments": 2
+  }
+}

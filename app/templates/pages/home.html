@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import guide_card %}
+
+{% block content %}
+<section>
+  <div class="eyebrow">OAuth app setup, mapped</div>
+  <h1>Know your OAuth path<br>before you build.</h1>
+  <p class="lead">
+    Before your agent's users can connect an app, you may need your own <strong>OAuth app</strong> with that provider, and sometimes its <strong>approval</strong>.
+    Look up an app to see the steps, the hands-on time, the wait for review, and what an agent can do for you.
+  </p>
+
+  <form id="generate" class="generate" autocomplete="off" data-generate-form>
+    <div class="field">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6f6f6f" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input name="query" type="text" required minlength="2" maxlength="200" placeholder="App name or website, e.g. Zoom or xero.com" aria-label="App name or website">
+      {% if providers|length > 1 %}
+        <select name="provider" aria-label="Model">
+          {% for provider in providers %}<option value="{{ provider.name }}">{{ provider.label }} · {{ provider.model }}</option>{% endfor %}
+        </select>
+      {% endif %}
+    </div>
+    <button class="btn btn-primary" type="submit" {% if not providers %}disabled title="No model configured"{% endif %}>Generate guide →</button>
+  </form>
+  <p class="form-error" data-form-error role="alert"></p>
+  <p class="form-hint">
+    {% if providers %}An agent searches the provider's docs, probes its OAuth endpoints and writes a guide in about 1-3 minutes. Apps already in the library open right away.
+    {% else %}Live generation is off: no model API key is configured. The library below still works.{% endif %}
+  </p>
+</section>
+
+<hr class="divider">
+
+<section>
+  <div class="eyebrow">Choose an app</div>
+  <h2>Start from a ready-made guide.</h2>
+  <p class="muted" style="margin: 10px 0 24px;">Each guide answers four questions: how hard is it, how long will it take, what can block you, and what can an agent do for you.</p>
+  {% if summaries %}
+    <div class="card-grid">
+      {% for item in summaries %}{{ guide_card(item) }}{% endfor %}
+    </div>
+  {% else %}
+    <div class="empty-state">No guides yet. Generate the first one above.</div>
+  {% endif %}
+</section>
+
+<section class="section">
+  <div class="eyebrow">How it works</div>
+  <h2>Researched by an agent, checked by code.</h2>
+  <div class="steps-3" style="margin-top: 22px;">
+    <div class="card">
+      <div class="num">01 · INVESTIGATE</div>
+      <h3>The agent does the legwork</h3>
+      <p style="margin-top: 8px;">It searches official docs, reads review policies, checks that portal URLs are live, and probes the provider's real OAuth endpoints.</p>
+    </div>
+    <div class="card">
+      <div class="num">02 · VERIFY</div>
+      <h3>Every claim shows its proof</h3>
+      <p style="margin-top: 8px;">Claims are marked tested, sourced or uncertain. Code downgrades any claim that cites a page or probe the agent never actually saw.</p>
+    </div>
+    <div class="card">
+      <div class="num">03 · SHARE</div>
+      <h3>One link for the whole team</h3>
+      <p style="margin-top: 8px;">Every guide has a permanent link, a Markdown export for tickets and docs, and a JSON version your own agents can read.</p>
+    </div>
+  </div>
+  <p style="margin-top: 18px;"><a href="/method">Read the method and its limits →</a></p>
+</section>
+{% endblock %}

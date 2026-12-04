@@ -1,0 +1,17 @@
+<aside class="sidebar" aria-label="Guide library">
+  <a class="side-cta" href="/#generate">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+    Generate a guide
+  </a>
+  {% for difficulty, items in groups.items() %}
+    <div class="side-label">{{ DIFFICULTY_LABELS[difficulty] }} <span class="count">{{ items|length }}</span></div>
+    {% for item in items %}
+      <a class="side-link {% if item.slug == active_slug %}active{% endif %}" href="/guides/{{ item.slug }}" data-name="{{ item.app_name|lower }}">
+        <span>{{ item.app_name }}</span>
+        {% if item.origin == "generated" %}<span class="tag">LIVE</span>{% elif item.reviewed %}<span class="tag">CHECKED</span>{% endif %}
+      </a>
+    {% else %}
+      <div class="side-empty">None yet</div>
+    {% endfor %}
+  {% endfor %}
+</aside>

@@ -1,0 +1,28 @@
+services:
+  - type: web
+    name: oauth-pathfinder
+    runtime: python
+    plan: starter
+    buildCommand: pip install -r requirements.txt
+    # One worker on purpose: live runs are tracked in memory and streamed from the same process
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT --no-proxy-headers --limit-concurrency 100
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.13.1
+      - key: APP_ENV
+        value: production
+      - key: TRUST_PROXY
+        value: "true"
+      - key: LLM_PROVIDER
+        value: anthropic
+      - key: ANTHROPIC_MODEL
+        value: claude-opus-5-5
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: OPENAI_MODEL
+        sync: false
+      - key: DATABASE_URL
+        sync: false

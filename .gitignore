@@ -1,0 +1,14 @@
+.env
+.env.*
+!.env.example
+
+.claude/settings.local.json
+
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+
+# Guides generated at runtime (the app creates this folder)
+data/generated/

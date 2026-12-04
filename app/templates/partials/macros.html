@@ -1,0 +1,32 @@
+{% set EVIDENCE_HELP = {
+  "tested": "One of the agent's own probes ran and supports this",
+  "sourced": "Backed by a page the agent actually read or found in search",
+  "uncertain": "Not confirmed. Check before you rely on it",
+} %}
+
+{% macro evidence_badge(evidence) -%}
+  <span class="badge badge-{{ evidence }}" title="{{ EVIDENCE_HELP[evidence] }}">{{ EVIDENCE_LABELS[evidence] }}</span>
+{%- endmacro %}
+
+{% macro proof(item) -%}
+  <div class="proof">
+    {{ evidence_badge(item.evidence) }}
+    {% for check_id in item.check_ids %}<a class="chk" href="#{{ check_id }}" title="See the check result">{{ check_id }}</a>{% endfor %}
+    {% for url in item.source_urls %}<a href="{{ url|safe_url }}" target="_blank" rel="noopener noreferrer">{{ url|domain }} ↗</a>{% endfor %}
+  </div>
+{%- endmacro %}
+
+{% macro guide_card(item) -%}
+  <a class="card" href="/guides/{{ item.slug }}">
+    <span class="arrow" aria-hidden="true">↗</span>
+    <div class="card-title">
+      <h3>{{ item.app_name }}</h3>
+      <span class="badge badge-{{ item.difficulty }}">{{ DIFFICULTY_LABELS[item.difficulty] }}</span>
+    </div>
+    <p>{{ item.one_line }}</p>
+    <div class="card-meta">
+      <span>Hands-on <b>{{ item.hands_on_time }}</b></span>
+      <span>Review wait <b>{{ item.approval_wait }}</b></span>
+    </div>
+  </a>
+{%- endmacro %}

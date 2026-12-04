@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+
+{% block title %}Method · OAuth Pathfinder{% endblock %}
+{% block content_class %}content-narrow{% endblock %}
+
+{% block content %}
+<div class="eyebrow">Method</div>
+<h1>How the guides are made</h1>
+<p class="lead">The problem is rarely the OAuth protocol. It's the provider's process: which portal, which fields, which review, and how long you'll wait. Each guide is built to answer that.</p>
+
+<section class="section">
+  <h2>What a provider OAuth app is</h2>
+  <div class="prose" style="margin-top: 14px;">
+    <p>To let your users connect, say, Gmail, the provider has to know your product. You register an <b>OAuth app</b> with them: name, logo, redirect URI and scopes. In return you get a client ID and secret. Your <b>integration</b> (in Composio, an auth config) holds those credentials, and each of your users then creates a <b>connection</b> by approving the consent screen.</p>
+    <p style="margin-top: 14px;">Composio already runs managed OAuth apps for many providers, so you can start without one. You usually register your own when you need your brand on the consent screen, custom scopes or your own rate limits, or when Composio has no managed app for that provider. That's when review processes and wait times start to matter.</p>
+  </div>
+</section>
+
+<section class="section">
+  <h2>What the agent does</h2>
+  <div class="item-list" style="margin-top: 16px;">
+    <div class="item"><b>Checks Composio's directory.</b> <span class="muted">Code looks the app up in Composio's public list of managed and bring-your-own OAuth toolkits before the agent starts.</span></div>
+    <div class="item"><b>Researches official docs.</b> <span class="muted">The model uses its provider's built-in web search plus our page fetcher to read setup docs, review policies and limits.</span></div>
+    <div class="item"><b>Attempts what it safely can.</b> <span class="muted">It checks that portal URLs are live (and whether they need a login), reads OAuth discovery documents, and sends a harmless authorize request with a fake client ID to see how the provider responds.</span></div>
+    <div class="item"><b>Writes a structured guide.</b> <span class="muted">Verdict, steps (each marked agent, you, or both), approval, blockers, nuances, technical details, and open questions.</span></div>
+  </div>
+</section>
+
+<section class="section">
+  <h2>Evidence labels</h2>
+  <div class="item-list" style="margin-top: 16px;">
+    <div class="item"><span class="badge badge-tested">Tested</span> <span class="muted">One of the agent's own probes ran and supports the claim. The check ID links to the result.</span></div>
+    <div class="item"><span class="badge badge-sourced">Sourced</span> <span class="muted">A page the agent actually read or found in search supports it. The link is shown.</span></div>
+    <div class="item"><span class="badge badge-uncertain">Uncertain</span> <span class="muted">Inferred, community-reported, or not confirmed. Check it before you rely on it.</span></div>
+  </div>
+  <p class="prose" style="margin-top: 16px;">After the model finishes, code compares every cited URL and check ID with what the run actually observed. Citations to pages it never saw are removed, and the claim is downgraded. The guide reports how many claims were adjusted.</p>
+</section>
+
+<section class="section">
+  <h2>Limits</h2>
+  <ul class="plain-list prose">
+    <li>The agent doesn't create accounts, sign in, accept terms or submit apps for review. Those stay with you, and the guide says so.</li>
+    <li>Review timelines are rarely published. When an estimate comes from community reports, it is marked uncertain.</li>
+    <li>Provider docs change. Each guide shows when it was generated; regenerate it to refresh.</li>
+    <li>"Sourced" means a page supports the claim as the model read it, not that a human confirmed it. Library guides marked "spot-checked" had their key claims re-checked against official pages in a separate pass; the notes on each guide say what was confirmed or corrected.</li>
+  </ul>
+</section>
+{% endblock %}

@@ -1,0 +1,940 @@
+{
+  "app_name": "Zoom",
+  "website": "https://zoom.us",
+  "developer_portal_url": "https://marketplace.zoom.us/develop/create",
+  "category": "Video conferencing and communications",
+  "summary": "Zoom supports user-authorized OAuth 2.0 through General apps in the Zoom App Marketplace. Composio already provides a managed Zoom OAuth app for immediate connections; register your own app when you need your branding, custom scopes, or independent provider quotas. The main launch constraint is Zoom's Marketplace review and security process for external users, while internal/private testing can proceed without the standard review.",
+  "verdict": {
+    "difficulty": "medium",
+    "difficulty_reason": "A test connection is straightforward, but production distribution requires precise scope design, domain validation, listing metadata, technical-design information, and potentially Zoom security review.",
+    "hands_on_time": "45-90 min for a working test connection; 1-3 days of preparation for production submission",
+    "approval_required": "only_for_some_uses",
+    "approval_wait": "None for private/internal apps; no fixed SLA for public or unlisted Marketplace review. External beta authorization-URL sharing is typically reviewed within 3-4 business days.",
+    "time_to_first_test": "15-30 min after creating the Zoom app and Composio auth config",
+    "one_line": "Testable in minutes; public distribution requires Zoom Marketplace and possibly security review."
+  },
+  "prerequisites": [
+    {
+      "evidence": "sourced",
+      "source_urls": [
+        "https://developers.zoom.us/docs/integrations/create/"
+      ],
+      "check_ids": [],
+      "text": "Have a Zoom account and either be the account owner, an account admin, or have the Zoom for developers role."
+    },
+    {
+      "evidence": "sourced",
+      "source_urls": [
+        "https://developers.zoom.us/docs/integrations/create/"
+      ],
+      "check_ids": [],
+      "text": "Use a General app for user-authorized OAuth access; use Server-to-Server OAuth instead if the integration only manages your own Zoom account."
+    },
+    {
+      "evidence": "sourced",
+      "source_urls": [
+        "https://developers.zoom.us/docs/distribute/app-submission/submit-apps-review/"
+      ],
+      "check_ids": [],
+      "text": "Prepare a production HTTPS domain, privacy policy URL, terms-of-use URL, support information, and test credentials if you will submit the app for external publication."
+    },
+    {
+      "evidence": "uncertain",
+      "source_urls": [],
+      "check_ids": [],
+      "text": "Have permission to create or manage a Composio auth config and store the Zoom client secret securely."
+    }
+  ],
+  "steps": [
+    {
+      "evidence": "sourced",
+      "source_urls": [
+        "https://developers.zoom.us/docs/integrations/create/"
+      ],
+      "check_ids": [],
+      "title": "Create the Composio OAuth configuration shell",
+      "actions": [
+        {
+          "text": "Sign in to the Composio dashboard and open Auth Configs → Create.",
+          "url": "https://app.composio.dev/auth-configs"
+        },
+        {
+          "text": "Choose the Zoom toolkit and select OAuth2.",
+          "url": "https://app.composio.dev/auth-configs"
+        },
+        {
+          "text": "Select “Use your own developer credentials.”",
+          "url": "https://app.composio.dev/auth-configs"
+        },
+        {
+          "text": "Copy the Redirect URI displayed by Composio; you will register this exact value in Zoom.",
+          "url": ""
+        }
+      ],
+      "note": "Create the shell before the Zoom app so the provider-side redirect URI is copied exactly from Composio.",
+      "actor": "agent_assists",
+      "agent_help": "An agent can prepare the configuration values and check the redirect URI format, but the developer must sign in and create the configuration.",
+      "time_estimate": "5-10 min"
+    },
+    {
+      "evidence": "sourced",
+      "source_urls": [
+        "https://developers.zoom.us/docs/integrations/create/"
+      ],
+      "check_ids": [
+        "chk_2"
+      ],
+      "title": "Create a Zoom General app",
+      "actions": [
+        {
+          "text": "Open Zoom App Marketplace and sign in with an account that has developer permissions.",
+          "url": "https://marketplace.zoom.us/"
+        },
+        {
+          "text": "Open Developer in the lower-left navigation.",
+          "url": "https://marketplace.zoom.us/"
+        },
+        {
+          "text": "Select Develop → Build an app.",
+          "url": "https://marketplace.zoom.us/develop/create"
+        },
+        {
+          "text": "Choose General app and select Create.",
+          "url": "https://marketplace.zoom.us/develop/create"
+        }
+      ],
+      "note": "If Developer is missing, ask a Zoom administrator to grant the Zoom for developers role under User Management → Roles → Role Settings → Advanced features.",
+      "actor": "you",
+      "agent_help": "An agent can verify the portal URL and prepare the intended app name, management model, and scope plan, but the developer must sign in and create the app.",
+      "time_estimate": "5-10 min"
+    },
+    {
+      "evidence": "sourced",
+      "source_urls": [
+        "https://developers.zoom.us/docs/integrations/create/",
+        "https://developers.zoom.us/docs/distribute/security-requirements/"
+      ],
+      "check_ids": [
+        "chk_3"
+      ],
+      "title": "Configure OAuth redirect security",
+      "actions": [
+        {
+          "text": "On Basic Info, set the app name and choose User-managed unless the integration needs account-admin capabilities.",
+          "url": "https://marketplace.zoom.us/develop/create"
+        },
+        {
+          "text": "In OAuth Information, paste the Composio Redirect URI into OAuth Redirect URL.",
+          "url": "https://marketplace.zoom.us/develop/create"
+        },
+        {
+          "text": "Add the same callback URL, or its approved base domain, to OAuth allow lists.",
+          "url": "https://marketplace.zoom.us/develop/create"
+        },
+        {
+          "text": "Enable Strict Mode URL when you want redirects to match registered URLs exactly.",
+          "url": "https://marketplace.zoom.us/develop/create"
+        }
+      ],
+      "note": "The Composio Redirect URI and Zoom OAuth Redirect URL must match exactly. Zoom recommends HTTPS fully qualified domains for production and restricts redirect allow lists to approved URLs.",
+      "actor": "agent_assists",
+      "agent_help": "An agent can paste and compare the values and flag mismatches; the developer must save the provider-side configuration.",
+      "time_estimate": "10-15 min"
+    },
+    {
+      "evidence": "sourced",
+      "source_urls": [
+        "https://developers.zoom.us/docs/integrations/create/",
+        "https://developers.zoom.us/docs/integrations/oauth-scopes-overview/"
+      ],
+      "check_ids": [],
+      "title": "Select the minimum Zoom scopes",
+      "actions": [
+        {
+          "text": "Open the Scopes section and select Add Scopes.",
+          "url": "https://marketplace.zoom.us/develop/create"
+        },
+        {
+          "text": "Choose the Zoom product and add only the scopes required by the Composio actions you intend to expose.",
+          "url": "https://marketplace.zoom.us/develop/create"
+        },
+        {
+          "text": "Write a specific Scope Description explaining why each requested scope is necessary.",
+          "url": "https://marketplace.zoom.us/develop/create"
+        },
+        {
+          "text": "Mark additional granular scopes optional when they enable features that are not required for the basic connection.",
+          "url": "https://marketplace.zoom.us/develop/create"
+        }
+      ],
+      "note": "Adding scopes submits them for Zoom Security Review consideration. Admin-level scopes may require the authorizing user to have corresponding Zoom permissions, and some Zoom accounts require Marketplace-admin pre-approval.",
+      "actor": "agent_assists",
+      "agent_help": "An agent can map Composio actions to a least-privilege scope list and draft scope justifications; the developer must approve the requested access.",
+      "time_estimate": "15-30 min"
+    },
+    {
+      "evidence": "sourced",
+      "source_urls": [
+        "https://developers.zoom.us/docs/integrations/create/",
+        "https://developers.zoom.us/docs/integrations/PKCE/"
+      ],
+      "check_ids": [],
+      "title": "Copy Zoom credentials into Composio",
+      "actions": [
+        {
+          "text": "Open Basic Info → App Credentials in the Zoom app.",
+          "url": "https://marketplace.zoom.us/develop/create"
+        },
+        {
+          "text": "Copy the development Client ID and Client Secret without exposing the secret in source control.",
+          "url": ""
+        },
+        {
+          "text": "Return to the Composio Zoom OAuth2 auth config and paste the Client ID and Client Secret.",
+          "url": "https://app.composio.dev/auth-configs"
+        },
+        {
+          "text": "Paste the approved Zoom scope string into the Composio scopes field and save the auth config.",
+          "url": "https://app.composio.dev/auth-configs"
+        }
+      ],
+      "note": "Zoom provides separate development and production credentials. Use development credentials for testing and production credentials for a first-time Marketplace submission.",
+      "actor": "agent_assists",
+      "agent_help": "An agent can prepare the scope string and validate that the redirect URI and scopes are consistent, but only the developer should handle the client secret and save credentials.",
+      "time_estimate": "5-10 min"
+    },
+    {
+      "evidence": "tested",
+      "source_urls": [],
+      "check_ids": [
+        "chk_4",
+        "chk_5",
+        "chk_6"
+      ],
+      "title": "Connect a Zoom test account",
+      "actions": [
+        {
+          "text": "In Composio, open the saved Zoom auth config and start a test connection.",
+          "url": "https://app.composio.dev/auth-configs"
+        },
+        {
+          "text": "Complete the Zoom sign-in and consent screen using a test account.",
+          "url": "https://zoom.us/oauth/authorize"
+        },
+        {
+          "text": "Confirm that Zoom redirects to the exact Composio callback and that Composio reports the connection as active.",
+          "url": ""
+        },
+        {
+          "text": "Run one low-risk Zoom action, such as reading the authorized user's profile, to verify the token and selected scopes.",
+          "url": ""
+        }
+      ],
+      "note": "Zoom's authorization endpoint is live and requires a registered client ID; the probe returned an invalid-client response for a fake ID, confirming that registration is required.",
+      "actor": "you",
+      "agent_help": "An agent can initiate the connection, inspect the callback result, and run a safe verification action after the developer completes sign-in and consent.",
+      "time_estimate": "5-15 min"
+    },
+    {
+      "evidence": "sourced",
+      "source_urls": [
+        "https://developers.zoom.us/docs/distribute/app-submission/submit-apps-review/",
+        "https://developers.zoom.us/docs/distribute/app-submission/verify-domains/"
+      ],
+      "check_ids": [],
+      "title": "Prepare production app information",
+      "actions": [
+        {
+          "text": "Switch the Zoom app build flow to Production.",
+          "url": "https://marketplace.zoom.us/develop/create"
+        },
+        {
+          "text": "Complete App Listing information, including the app description, support information, privacy policy, terms of use, and relevant product details.",
+          "url": "https://marketplace.zoom.us/develop/create"
+        },
+        {
+          "text": "Open Publish your app → App Submission and verify every domain used by the privacy policy, terms, home URL, and OAuth callback.",
+          "url": "https://marketplace.zoom.us/develop/create"
+        },
+        {
+          "text": "Use TXT-record, HTML-file, meta-tag, or manual support verification for each domain.",
+          "url": "https://developers.zoom.us/docs/distribute/app-submission/verify-domains/"
+        }
+      ],
+      "note": "Domain verification requires access to the DNS host, web server, or homepage. Manual approval is available when you cannot modify the domain directly.",
+      "actor": "agent_assists",
+      "agent_help": "An agent can draft listing copy, privacy-policy inputs, support text, and a reviewer test plan; the developer must prove domain ownership and attest to the submitted information.",
+      "time_estimate": "1-3 hours, excluding domain propagation"
+    },
+    {
+      "evidence": "sourced",
+      "source_urls": [
+        "https://developers.zoom.us/docs/distribute/app-review-process/",
+        "https://developers.zoom.us/docs/distribute/app-submission/submit-apps-review/"
+      ],
+      "check_ids": [],
+      "title": "Submit for external distribution",
+      "actions": [
+        {
+          "text": "In Publish → App Submission, select External Zoom users if users outside your account must install the app.",
+          "url": "https://marketplace.zoom.us/develop/create"
+        },
+        {
+          "text": "Choose whether Zoom should activate the app immediately after approval or leave activation for manual release.",
+          "url": "https://marketplace.zoom.us/develop/create"
+        },
+        {
+          "text": "Provide production test credentials and a clear end-to-end test plan in the reviewer notes.",
+          "url": "https://marketplace.zoom.us/develop/create"
+        },
+        {
+          "text": "Read and accept the Marketplace Developer Agreement, then submit the app for review.",
+          "url": "https://explore.zoom.us/en/marketplace-developer-agreement/"
+        }
+      ],
+      "note": "Private and internal-account apps do not require the standard Marketplace review. Public and unlisted apps are reviewed for completeness, branding, functionality, compliance, OAuth scopes, and security.",
+      "actor": "you",
+      "agent_help": "An agent can prepare reviewer notes, test plans, scope explanations, and submission checklists, but the developer must submit the app, accept the agreement, and respond to review notes.",
+      "time_estimate": "30-90 min"
+    },
+    {
+      "evidence": "sourced",
+      "source_urls": [
+        "https://developers.zoom.us/docs/distribute/app-review-process/",
+        "https://developers.zoom.us/docs/distribute/sharing-private-and-beta-apps/"
+      ],
+      "check_ids": [],
+      "title": "Handle review and switch Composio to production",
+      "actions": [
+        {
+          "text": "Monitor the app status and respond to every Zoom review note in the app status panel.",
+          "url": "https://marketplace.zoom.us/develop/create"
+        },
+        {
+          "text": "Remediate scope, security, functionality, branding, or documentation issues and resubmit when requested.",
+          "url": "https://marketplace.zoom.us/develop/create"
+        },
+        {
+          "text": "After approval, copy the Zoom production Client ID and Client Secret into the Composio auth config.",
+          "url": "https://app.composio.dev/auth-configs"
+        },
+        {
+          "text": "Reconnect existing users after switching credentials because tokens issued to another client ID cannot be reused with the new app.",
+          "url": ""
+        }
+      ],
+      "note": "Zoom states that review time varies with app quality, usability, feature quantity, and clarity of the submitted information; there is no universal review SLA in the cited documentation.",
+      "actor": "agent_assists",
+      "agent_help": "An agent can track review notes, draft remediation responses, compare development and production settings, and prepare a reconnection announcement.",
+      "time_estimate": "15-30 min of developer work plus provider review time"
+    }
+  ],
+  "approval": {
+    "evidence": "sourced",
+    "source_urls": [
+      "https://developers.zoom.us/docs/distribute/app-review-process/",
+      "https://developers.zoom.us/docs/distribute/app-submission/submit-apps-review/",
+      "https://developers.zoom.us/docs/distribute/sharing-private-and-beta-apps/"
+    ],
+    "check_ids": [],
+    "summary": "Zoom requires review for public and unlisted apps intended for external users. The process evaluates submission completeness, branding, functionality, usability, compliance, OAuth scope minimization, technical design, and security. Private apps and apps restricted to users within the developer's Zoom account do not require the standard Marketplace review. Beta authorization-URL sharing outside the developer's account is separately reviewed case by case.",
+    "when_needed": "Required for public or unlisted external distribution. Not required for private apps restricted to the developer's account or internal-only account distribution. External beta authorization-URL sharing requires Zoom approval and supporting security documentation.",
+    "typical_wait": "No fixed SLA for Marketplace publication; Zoom says timing varies by app quality, usability, feature quantity, and clarity of information. External beta authorization-URL sharing is stated to receive a response within 3-4 business days.",
+    "reviewers_check": [
+      "Complete and accurate app metadata and listing information",
+      "Distinct app branding and meaningful description",
+      "Installation, uninstallation, configuration, sign-up, and core user flows",
+      "Technical design, architecture, data handling, and privacy/compliance information",
+      "Least-privilege OAuth scopes and scope justifications",
+      "OWASP-oriented security testing, vulnerable libraries, and misuse risks",
+      "Production test credentials and a clear reviewer test plan"
+    ]
+  },
+  "nuances": [
+    {
+      "evidence": "sourced",
+      "source_urls": [
+        "https://developers.zoom.us/docs/integrations/oauth/",
+        "https://developers.zoom.us/docs/integrations/PKCE/"
+      ],
+      "check_ids": [
+        "chk_5"
+      ],
+      "text": "Zoom user OAuth access tokens expire after one hour; refresh tokens are returned for General apps, and PKCE refresh tokens expire after 90 days and are rotated, so the latest refresh token must be stored."
+    },
+    {
+      "evidence": "sourced",
+      "source_urls": [
+        "https://developers.zoom.us/docs/integrations/PKCE/"
+      ],
+      "check_ids": [
+        "chk_5"
+      ],
+      "text": "PKCE is supported for public clients without a client secret, and Zoom's discovery metadata advertises S256 and plain challenge methods; Zoom's PKCE guide requires S256 for public clients."
+    },
+    {
+      "evidence": "sourced",
+      "source_urls": [
+        "https://developers.zoom.us/docs/integrations/oauth-scopes-overview/",
+        "https://developers.zoom.us/docs/integrations/end-user-auth/"
+      ],
+      "check_ids": [],
+      "text": "Granular scopes distinguish read, write, update, and delete access, while admin and master access levels require appropriately privileged Zoom users or accounts."
+    },
+    {
+      "evidence": "sourced",
+      "source_urls": [
+        "https://developers.zoom.us/docs/integrations/create/",
+        "https://developers.zoom.us/docs/distribute/security-requirements/"
+      ],
+      "check_ids": [],
+      "text": "Production OAuth redirect URLs should use HTTPS fully qualified domains; Zoom requires an OAuth allow list and advises against localhost, unowned ngrok domains, and default Heroku domains for production."
+    },
+    {
+      "evidence": "sourced",
+      "source_urls": [
+        "https://developers.zoom.us/docs/distribute/sharing-private-and-beta-apps/"
+      ],
+      "check_ids": [],
+      "text": "External beta authorization URLs are time-limited to a standard four-week sharing period, with additional restrictions and maximum additions depending on the app type."
+    },
+    {
+      "evidence": "sourced",
+      "source_urls": [
+        "https://developers.zoom.us/docs/distribute/app-submission/submit-apps-review/"
+      ],
+      "check_ids": [],
+      "text": "For first-time external submissions, Zoom requires authorization to use the Production Client ID during review and asks developers to provide reviewer test credentials."
+    },
+    {
+      "evidence": "sourced",
+      "source_urls": [
+        "https://developers.zoom.us/docs/integrations/oauth-scopes-overview/"
+      ],
+      "check_ids": [],
+      "text": "A Zoom account administrator or Marketplace administrator may need to pre-approve an app before an end user can authorize it."
+    }
+  ],
+  "blockers": [
+    {
+      "evidence": "sourced",
+      "source_urls": [
+        "https://developers.zoom.us/docs/integrations/create/"
+      ],
+      "check_ids": [],
+      "title": "Missing Zoom developer permissions",
+      "detail": "The Developer area is shown only to users with the required developer permissions. An account owner or administrator may need to grant the Zoom for developers role.",
+      "how_to_unblock": "Ask the Zoom account administrator to enable User Management → Roles → Role Settings → Advanced features → Zoom for developers, with View and Edit permissions."
+    },
+    {
+      "evidence": "sourced",
+      "source_urls": [
+        "https://developers.zoom.us/docs/distribute/app-submission/verify-domains/"
+      ],
+      "check_ids": [],
+      "title": "Unable to verify the callback domain",
+      "detail": "Production submission requires one-time ownership verification for domains used by the OAuth callback and other listed URLs.",
+      "how_to_unblock": "Add Zoom's TXT record, upload the supplied HTML file, add the supplied meta tag, or request manual approval from Zoom Support through the Zoom developer forum."
+    },
+    {
+      "evidence": "sourced",
+      "source_urls": [
+        "https://developers.zoom.us/docs/distribute/app-review-process/",
+        "https://developers.zoom.us/docs/distribute/security-requirements/"
+      ],
+      "check_ids": [],
+      "title": "Scope or security review rejection",
+      "detail": "Zoom can reject unnecessary OAuth scopes or require remediation for weak security controls, incomplete technical design, unclear data handling, vulnerable dependencies, or deficient user flows.",
+      "how_to_unblock": "Reduce scopes to the minimum required, improve the technical-design documentation, provide accurate reviewer credentials and test steps, and complete the security remediation requested in the review notes."
+    },
+    {
+      "evidence": "sourced",
+      "source_urls": [
+        "https://developers.zoom.us/docs/distribute/sharing-private-and-beta-apps/"
+      ],
+      "check_ids": [],
+      "title": "External beta approval documentation",
+      "detail": "Sharing a beta authorization URL outside the developer's Zoom account requires Zoom approval and security evidence such as SSDLC, SAST, DAST, a privacy policy, and three additional security artifacts.",
+      "how_to_unblock": "Prepare the required security artifacts, enable TLS 1.2 or higher, and submit the external-sharing request from the Beta Test section."
+    }
+  ],
+  "technical": [
+    {
+      "evidence": "tested",
+      "source_urls": [],
+      "check_ids": [
+        "chk_5",
+        "chk_6"
+      ],
+      "label": "Authorization URL",
+      "value": "https://zoom.us/oauth/authorize"
+    },
+    {
+      "evidence": "tested",
+      "source_urls": [],
+      "check_ids": [
+        "chk_5"
+      ],
+      "label": "Token URL",
+      "value": "https://zoom.us/oauth/token"
+    },
+    {
+      "evidence": "tested",
+      "source_urls": [
+        "https://zoom.us/.well-known/openid-configuration"
+      ],
+      "check_ids": [
+        "chk_5"
+      ],
+      "label": "OAuth discovery",
+      "value": "https://zoom.us/.well-known/openid-configuration"
+    },
+    {
+      "evidence": "tested",
+      "source_urls": [
+        "https://zoom.us/.well-known/openid-configuration"
+      ],
+      "check_ids": [
+        "chk_5"
+      ],
+      "label": "PKCE",
+      "value": "OAuth discovery advertises S256 and plain; Zoom's PKCE documentation requires S256 for public clients."
+    },
+    {
+      "evidence": "sourced",
+      "source_urls": [
+        "https://developers.zoom.us/docs/integrations/oauth/"
+      ],
+      "check_ids": [],
+      "label": "Confidential-client authorization",
+      "value": "Use authorization_code at https://zoom.us/oauth/authorize and exchange the code at https://zoom.us/oauth/token with the client ID and secret."
+    },
+    {
+      "evidence": "sourced",
+      "source_urls": [
+        "https://developers.zoom.us/docs/integrations/PKCE/"
+      ],
+      "check_ids": [],
+      "label": "Refresh tokens",
+      "value": "Use grant_type=refresh_token at https://zoom.us/oauth/token; PKCE public clients send client_id in the request body and must store the latest rotated refresh token."
+    },
+    {
+      "evidence": "sourced",
+      "source_urls": [
+        "https://developers.zoom.us/docs/integrations/create/",
+        "https://developers.zoom.us/docs/distribute/security-requirements/"
+      ],
+      "check_ids": [],
+      "label": "Redirect URI rules",
+      "value": "Register the Composio callback exactly in OAuth Redirect URL and include it in Zoom's OAuth allow list; production callbacks should use HTTPS and an owned fully qualified domain."
+    },
+    {
+      "evidence": "sourced",
+      "source_urls": [
+        "https://developers.zoom.us/docs/integrations/oauth-scopes-overview/"
+      ],
+      "check_ids": [],
+      "label": "Scope docs",
+      "value": "New Marketplace apps use granular scopes and can designate scopes as required or optional; admin and master scopes have elevated authorization requirements."
+    }
+  ],
+  "agent_split": {
+    "agent_can": [
+      "Research Zoom's official OAuth, scope, domain-validation, and review requirements.",
+      "Prepare the Composio auth-config field values and compare the Composio Redirect URI with Zoom's registered URL.",
+      "Draft app descriptions, scope justifications, reviewer test plans, privacy-policy inputs, and remediation responses.",
+      "Verify the Zoom Marketplace, documentation, authorization, and OAuth discovery URLs.",
+      "Run safe post-connection checks after the developer has completed sign-in and consent."
+    ],
+    "you_must": [
+      "Sign in to Zoom and Composio.",
+      "Create the Zoom Marketplace app and accept provider terms.",
+      "Handle the client secret and production credentials securely.",
+      "Prove ownership of callback and listing domains.",
+      "Choose and approve the scopes requested by the integration.",
+      "Submit the app, accept the Marketplace Developer Agreement, and respond to Zoom reviewers.",
+      "Pay for or upgrade any required Zoom plan if the account or selected API capability requires it.",
+      "Reconnect users after changing the OAuth client ID."
+    ]
+  },
+  "open_questions": [
+    "Which specific Composio Zoom actions will be exposed? The exact least-privilege scope list depends on those actions.",
+    "Will the integration be restricted to the developer's Zoom account, shared with a controlled beta group, or distributed publicly? This determines whether review is required.",
+    "Does the target Zoom customer account require Marketplace-admin pre-approval or administrator consent for the selected scopes?",
+    "Will the integration use a confidential server-side OAuth client or a public-client PKCE flow? Composio's managed OAuth connection normally uses a server-side credential, but confirm the toolkit's expected flow before production launch.",
+    "What Zoom plan or account-level entitlements apply to the particular APIs and scopes selected?"
+  ],
+  "slug": "zoom",
+  "composio": {
+    "managed_oauth": "yes",
+    "detail": "Composio provides a managed OAuth app for Zoom, so users can connect today. Register your own app for your brand on the consent screen, custom scopes, or your own rate limits. Its auth config form asks for: Client id, Client secret. Redirect URI to register with the provider: https://backend.composio.dev/api/v1/auth-apps/add",
+    "source_url": "https://docs.composio.dev/toolkits/zoom",
+    "toolkit_slug": "zoom",
+    "auth_schemes": [
+      {
+        "mode": "OAUTH2",
+        "managed": true,
+        "config_fields": [
+          "Client id",
+          "Client secret"
+        ],
+        "optional_fields": [],
+        "redirect_uri": "https://backend.composio.dev/api/v1/auth-apps/add",
+        "default_scopes": "contact:read:list_contacts,meeting:read:summary,meeting:read:list_registrants,meeting:read:list_past_participants,meeting:read:list_meetings,meeting:write:meeting,meeting:update:meeting,meeting:write:registrant,meeting:read:meeting,webinar:read:webinar,webinar:read:list_registrants,webinar:read:list_webinars,webinar:read:list_past_participants,webinar:read:participant,webinar:write:registrant,archiving:read:archived_files,archiving:read:list_archived_files,cloud_recording:delete:meeting_transcript,cloud_recording:read:meeting_transcript,cloud_recording:read:list_user_recordings,cloud_recording:read:list_recording_registrants,cloud_recording:read:list_recording_files,user:read:list_collaboration_devices,user:read:collaboration_device,user:read:settings,user:read:user",
+        "connect_fields": [],
+        "authorization_url": "https://zoom.us/oauth/authorize",
+        "token_url": "https://zoom.us/oauth/token"
+      }
+    ],
+    "auth_guide_url": "",
+    "checked_via": "api"
+  },
+  "sources": [
+    {
+      "url": "https://docs.composio.dev/toolkits/managed-auth",
+      "title": "Composio: Managed OAuth apps",
+      "kind": "fetched",
+      "status_code": 200
+    },
+    {
+      "url": "https://developers.zoom.us/docs/integrations/create/",
+      "title": "Create an OAuth app - Integrations - Zoom Developer Docs",
+      "kind": "fetched",
+      "status_code": 200
+    },
+    {
+      "url": "https://developers.zoom.us/docs/distribute/app-review-process/",
+      "title": "App Review Process - Distribute - Zoom Developer Docs",
+      "kind": "fetched",
+      "status_code": 200
+    },
+    {
+      "url": "https://developers.zoom.us/docs/distribute/app-submission/submit-apps-review/",
+      "title": "Submit apps for review - Distribute - Zoom Developer Docs",
+      "kind": "fetched",
+      "status_code": 200
+    },
+    {
+      "url": "https://developers.zoom.us/docs/distribute/security-requirements/",
+      "title": "Security requirements for Zoom Marketplace apps - Distribute - Zoom Developer Docs",
+      "kind": "fetched",
+      "status_code": 200
+    },
+    {
+      "url": "https://developers.zoom.us/docs/integrations/end-user-auth/",
+      "title": "End user authorization - Integrations - Zoom Developer Docs",
+      "kind": "fetched",
+      "status_code": 200
+    },
+    {
+      "url": "https://developers.zoom.us/docs/integrations/oauth-scopes-overview/",
+      "title": "Integrations - OAuth scopes - Integrations - Zoom Developer Docs",
+      "kind": "fetched",
+      "status_code": 200
+    },
+    {
+      "url": "https://marketplace.zoom.us/develop/create",
+      "title": "App Marketplace",
+      "kind": "fetched",
+      "status_code": 200
+    },
+    {
+      "url": "https://zoom.us/.well-known/openid-configuration",
+      "title": "OAuth discovery document",
+      "kind": "fetched",
+      "status_code": 200
+    },
+    {
+      "url": "https://developers.zoom.us/docs/integrations/oauth/",
+      "title": "OAuth 2.0 - Integrations - Zoom Developer Docs",
+      "kind": "fetched",
+      "status_code": 200
+    },
+    {
+      "url": "https://developers.zoom.us/docs/integrations/PKCE/",
+      "title": "Using Proof Key for Code Exchange (PKCE) - Integrations - Zoom Developer Docs",
+      "kind": "fetched",
+      "status_code": 200
+    },
+    {
+      "url": "https://developers.zoom.us/docs/distribute/app-submission/verify-domains/",
+      "title": "Verify your domains - Distribute - Zoom Developer Docs",
+      "kind": "fetched",
+      "status_code": 200
+    },
+    {
+      "url": "https://developers.zoom.us/docs/distribute/sharing-private-and-beta-apps/",
+      "title": "Sharing Private and Beta Apps - Distribute - Zoom Developer Docs",
+      "kind": "fetched",
+      "status_code": 200
+    }
+  ],
+  "checks": [
+    {
+      "check_id": "chk_1",
+      "name": "Composio managed OAuth directory",
+      "target": "https://docs.composio.dev/toolkits/managed-auth",
+      "passed": true,
+      "summary": "Composio provides a managed OAuth app for Zoom, so you can connect users today. Register your own app when you need your brand on the consent screen, custom scopes, or your own rate limits."
+    },
+    {
+      "check_id": "chk_2",
+      "name": "URL reachable",
+      "target": "https://marketplace.zoom.us/",
+      "passed": true,
+      "summary": "HTTP 200"
+    },
+    {
+      "check_id": "chk_3",
+      "name": "URL reachable",
+      "target": "https://developers.zoom.us/docs/integrations/create/",
+      "passed": true,
+      "summary": "HTTP 200"
+    },
+    {
+      "check_id": "chk_4",
+      "name": "URL reachable",
+      "target": "https://zoom.us/oauth/authorize",
+      "passed": true,
+      "summary": "HTTP 200"
+    },
+    {
+      "check_id": "chk_5",
+      "name": "OAuth discovery document",
+      "target": "https://zoom.us/.well-known/openid-configuration",
+      "passed": true,
+      "summary": "Found; authorize: https://zoom.us/oauth/authorize"
+    },
+    {
+      "check_id": "chk_6",
+      "name": "Authorize endpoint responds",
+      "target": "https://zoom.us/oauth/authorize?response_type=code&client_id=fake-client-id&redirect_uri=https%3A%2F%2Fexample.com%2Foauth%2Fcallback",
+      "passed": true,
+      "summary": "HTTP 200 in 0.6s: {\"status\":false,\"errorCode\":4702,\"errorMessage\":\"Invalid client_id: pathfinder-probe-not-a-real-client\",\"result\":null}"
+    },
+    {
+      "check_id": "chk_7",
+      "name": "URL reachable",
+      "target": "https://app.composio.dev/auth-configs",
+      "passed": false,
+      "summary": "Request failed: More than 5 redirects (last: https://workos.composio.dev/user_management/authorize?client_id=client_01JY0ZDGPXMB4R2FBRV…"
+    },
+    {
+      "check_id": "chk_8",
+      "name": "URL reachable",
+      "target": "https://app.composio.dev/",
+      "passed": false,
+      "summary": "Request failed: More than 5 redirects (last: https://workos.composio.dev/user_management/authorize?client_id=client_01JY0ZDGPXMB4R2FBRV…"
+    }
+  ],
+  "research_log": [
+    {
+      "type": "status",
+      "message": "Researching zoom with gpt-5.6-luna",
+      "at": 0.1
+    },
+    {
+      "type": "status",
+      "message": "Checking Composio's managed OAuth directory",
+      "at": 0.1
+    },
+    {
+      "type": "check",
+      "check_id": "chk_1",
+      "name": "Composio managed OAuth directory",
+      "target": "https://docs.composio.dev/toolkits/managed-auth",
+      "passed": true,
+      "summary": "Composio provides a managed OAuth app for Zoom, so you can connect users today. Register your own app when you need your brand on the consent screen, custom scopes, or your own rate limits.",
+      "at": 0.2
+    },
+    {
+      "type": "search",
+      "query": "site:developers.zoom.us OAuth app create Zoom Marketplace redirect URL scopes review verification",
+      "at": 8.8
+    },
+    {
+      "type": "search",
+      "query": "site:support.zoom.com Zoom OAuth app review marketplace publish verification timeline",
+      "at": 8.8
+    },
+    {
+      "type": "search",
+      "query": "site:developers.zoom.us OAuth app credentials redirect URL privacy policy Zoom",
+      "at": 8.8
+    },
+    {
+      "type": "fetch",
+      "url": "https://developers.zoom.us/docs/integrations/create/",
+      "ok": true,
+      "status": 200,
+      "title": "Create an OAuth app - Integrations - Zoom Developer Docs",
+      "at": 9.6
+    },
+    {
+      "type": "fetch",
+      "url": "https://developers.zoom.us/docs/distribute/app-review-process/",
+      "ok": true,
+      "status": 200,
+      "title": "App Review Process - Distribute - Zoom Developer Docs",
+      "at": 9.9
+    },
+    {
+      "type": "fetch",
+      "url": "https://developers.zoom.us/docs/distribute/app-submission/submit-apps-review/",
+      "ok": true,
+      "status": 200,
+      "title": "Submit apps for review - Distribute - Zoom Developer Docs",
+      "at": 10.4
+    },
+    {
+      "type": "fetch",
+      "url": "https://developers.zoom.us/docs/distribute/security-requirements/",
+      "ok": true,
+      "status": 200,
+      "title": "Security requirements for Zoom Marketplace apps - Distribute - Zoom Developer Docs",
+      "at": 10.6
+    },
+    {
+      "type": "fetch",
+      "url": "https://developers.zoom.us/docs/integrations/end-user-auth/",
+      "ok": true,
+      "status": 200,
+      "title": "End user authorization - Integrations - Zoom Developer Docs",
+      "at": 10.9
+    },
+    {
+      "type": "fetch",
+      "url": "https://developers.zoom.us/docs/integrations/oauth-scopes-overview/",
+      "ok": true,
+      "status": 200,
+      "title": "Integrations - OAuth scopes - Integrations - Zoom Developer Docs",
+      "at": 11.1
+    },
+    {
+      "type": "fetch",
+      "url": "https://marketplace.zoom.us/develop/create",
+      "ok": true,
+      "status": 200,
+      "title": "App Marketplace",
+      "at": 11.7
+    },
+    {
+      "type": "check",
+      "check_id": "chk_2",
+      "name": "URL reachable",
+      "target": "https://marketplace.zoom.us/",
+      "passed": true,
+      "summary": "HTTP 200",
+      "at": 12.1
+    },
+    {
+      "type": "check",
+      "check_id": "chk_3",
+      "name": "URL reachable",
+      "target": "https://developers.zoom.us/docs/integrations/create/",
+      "passed": true,
+      "summary": "HTTP 200",
+      "at": 12.9
+    },
+    {
+      "type": "check",
+      "check_id": "chk_4",
+      "name": "URL reachable",
+      "target": "https://zoom.us/oauth/authorize",
+      "passed": true,
+      "summary": "HTTP 200",
+      "at": 13.4
+    },
+    {
+      "type": "check",
+      "check_id": "chk_5",
+      "name": "OAuth discovery document",
+      "target": "https://zoom.us/.well-known/openid-configuration",
+      "passed": true,
+      "summary": "Found; authorize: https://zoom.us/oauth/authorize",
+      "at": 13.7
+    },
+    {
+      "type": "fetch",
+      "url": "https://developers.zoom.us/docs/integrations/oauth/",
+      "ok": true,
+      "status": 200,
+      "title": "OAuth 2.0 - Integrations - Zoom Developer Docs",
+      "at": 19.3
+    },
+    {
+      "type": "fetch",
+      "url": "https://developers.zoom.us/docs/integrations/PKCE/",
+      "ok": true,
+      "status": 200,
+      "title": "Using Proof Key for Code Exchange (PKCE) - Integrations - Zoom Developer Docs",
+      "at": 19.6
+    },
+    {
+      "type": "fetch",
+      "url": "https://developers.zoom.us/docs/distribute/app-submission/verify-domains/",
+      "ok": true,
+      "status": 200,
+      "title": "Verify your domains - Distribute - Zoom Developer Docs",
+      "at": 19.9
+    },
+    {
+      "type": "fetch",
+      "url": "https://developers.zoom.us/docs/distribute/sharing-private-and-beta-apps/",
+      "ok": true,
+      "status": 200,
+      "title": "Sharing Private and Beta Apps - Distribute - Zoom Developer Docs",
+      "at": 20.1
+    },
+    {
+      "type": "check",
+      "check_id": "chk_6",
+      "name": "Authorize endpoint responds",
+      "target": "https://zoom.us/oauth/authorize?response_type=code&client_id=fake-client-id&redirect_uri=https%3A%2F%2Fexample.com%2Foauth%2Fcallback",
+      "passed": true,
+      "summary": "HTTP 200 in 0.6s: {\"status\":false,\"errorCode\":4702,\"errorMessage\":\"Invalid client_id: pathfinder-probe-not-a-real-client\",\"result\":null}",
+      "at": 20.7
+    },
+    {
+      "type": "check",
+      "check_id": "chk_7",
+      "name": "URL reachable",
+      "target": "https://app.composio.dev/auth-configs",
+      "passed": false,
+      "summary": "Request failed: More than 5 redirects (last: https://workos.composio.dev/user_management/authorize?client_id=client_01JY0ZDGPXMB4R2FBRV…",
+      "at": 27.4
+    },
+    {
+      "type": "check",
+      "check_id": "chk_8",
+      "name": "URL reachable",
+      "target": "https://app.composio.dev/",
+      "passed": false,
+      "summary": "Request failed: More than 5 redirects (last: https://workos.composio.dev/user_management/authorize?client_id=client_01JY0ZDGPXMB4R2FBRV…",
+      "at": 29.1
+    },
+    {
+      "type": "fetch",
+      "url": "https://docs.composio.dev/auth-configs/introduction",
+      "ok": false,
+      "status": 404,
+      "title": "Composio Docs",
+      "at": 29.6
+    },
+    {
+      "type": "status",
+      "message": "Checking every claim against what the agent actually saw",
+      "at": 82.5
+    }
+  ],
+  "review": null,
+  "meta": {
+    "origin": "library",
+    "query": "zoom",
+    "provider": "openai",
+    "model": "gpt-5.6-luna",
+    "generated_at": "2026-12-04T14:33:04+00:00",
+    "duration_seconds": 82.5,
+    "evidence_adjustments": 3
+  }
+}

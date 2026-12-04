@@ -1,0 +1,982 @@
+{
+  "app_name": "Microsoft Outlook via Microsoft Graph",
+  "website": "https://www.microsoft.com/microsoft-365/outlook/outlook-for-business",
+  "developer_portal_url": "https://entra.microsoft.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade",
+  "category": "Email and productivity",
+  "summary": "Microsoft Outlook integrations should generally use Microsoft Graph with Microsoft Entra ID OAuth rather than a separate Outlook OAuth portal. The developer registers an app, configures an exact Composio redirect URI, adds delegated Graph permissions such as User.Read, Mail.Read, Mail.Send, and offline_access, then connects a test account through Composio. The biggest planning issue is consent: customer tenants may require administrator approval, and multitenant apps may need publisher verification for reliable external adoption.",
+  "verdict": {
+    "difficulty": "medium",
+    "difficulty_reason": "App registration is self-service, but Entra tenant permissions, exact redirect-URI matching, delegated Graph scopes, and external-tenant consent policies add operational complexity.",
+    "hands_on_time": "30-60 min",
+    "approval_required": "only_for_some_uses",
+    "approval_wait": "None for a single-tenant or personal test; publisher/Partner Center verification commonly takes 3-5 business days when required, while the final publisher-verification association can complete in minutes after prerequisites are met.",
+    "time_to_first_test": "20-40 min with an Entra account and a test Outlook mailbox",
+    "one_line": "Self-serve OAuth registration; external customers may require admin consent and publisher verification."
+  },
+  "prerequisites": [
+    {
+      "evidence": "sourced",
+      "source_urls": [
+        "https://learn.microsoft.com/en-us/graph/auth-register-app-v2"
+      ],
+      "check_ids": [],
+      "text": "Have access to a Microsoft Entra tenant and a role permitted to create app registrations; Microsoft documents Cloud Application Administrator as the least-privileged role for the full registration procedure."
+    },
+    {
+      "evidence": "sourced",
+      "source_urls": [
+        "https://learn.microsoft.com/en-us/graph/auth-register-app-v2"
+      ],
+      "check_ids": [],
+      "text": "Decide whether the app supports only your tenant, any organizational Microsoft Entra tenant, organizational tenants plus personal Microsoft accounts, or personal accounts only."
+    },
+    {
+      "evidence": "sourced",
+      "source_urls": [
+        "https://learn.microsoft.com/en-us/graph/permissions-reference"
+      ],
+      "check_ids": [],
+      "text": "Choose the minimum delegated Microsoft Graph permissions required by the agent, such as User.Read, Mail.Read, Mail.ReadWrite, Mail.Send, Calendars.Read, or Calendars.ReadWrite."
+    },
+    {
+      "evidence": "uncertain",
+      "source_urls": [],
+      "check_ids": [],
+      "text": "Prepare a public privacy-policy URL and app branding if your customer organizations require them for security review or consent governance; Microsoft Entra app registration itself does not require a marketplace listing for a basic OAuth test."
+    }
+  ],
+  "steps": [
+    {
+      "evidence": "sourced",
+      "source_urls": [
+        "https://learn.microsoft.com/en-us/graph/auth-register-app-v2"
+      ],
+      "check_ids": [
+        "chk_2"
+      ],
+      "title": "Create the Microsoft Entra app registration",
+      "actions": [
+        {
+          "text": "Open App registrations in the Microsoft Entra admin center.",
+          "url": "https://entra.microsoft.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade"
+        },
+        {
+          "text": "Select New registration and enter a user-visible application name.",
+          "url": "https://entra.microsoft.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade"
+        },
+        {
+          "text": "Choose the supported account type; use single-tenant for your own test tenant or multitenant plus personal Microsoft accounts for broad Outlook.com and organizational support.",
+          "url": "https://entra.microsoft.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade"
+        },
+        {
+          "text": "Leave Redirect URI empty during initial creation, then select Register and record the Application (client) ID.",
+          "url": "https://entra.microsoft.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade"
+        }
+      ],
+      "note": "The account-type choice is difficult to change operationally later; personal Outlook.com accounts require an audience that includes personal Microsoft accounts.",
+      "actor": "you",
+      "agent_help": "Draft the app name, account-type recommendation, description, and permission plan; the developer must sign in and create the registration.",
+      "time_estimate": "5-10 min"
+    },
+    {
+      "evidence": "tested",
+      "source_urls": [
+        "https://learn.microsoft.com/en-us/entra/identity-platform/how-to-add-redirect-uri",
+        "https://learn.microsoft.com/en-us/entra/identity-platform/reply-url"
+      ],
+      "check_ids": [
+        "chk_2"
+      ],
+      "title": "Configure the Composio redirect URI",
+      "actions": [
+        {
+          "text": "Open the new app registration and select Authentication under Manage.",
+          "url": "https://entra.microsoft.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade"
+        },
+        {
+          "text": "In Composio, open Auth Configs, select Create, choose the Microsoft Outlook or Microsoft Graph toolkit if available, select OAuth2, and choose Use your own developer credentials.",
+          "url": "https://app.composio.dev/"
+        },
+        {
+          "text": "Copy the Redirect URI displayed by the Composio auth-config form.",
+          "url": ""
+        },
+        {
+          "text": "In Microsoft Entra Authentication, select Add a platform, choose Web, paste the Composio Redirect URI exactly, and select Configure.",
+          "url": "https://entra.microsoft.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade"
+        }
+      ],
+      "note": "Microsoft Entra redirect URIs are case-sensitive and must match the value sent by Composio exactly, including scheme, host, path, and trailing slash. Microsoft blocks authorization when the URI does not match.",
+      "actor": "agent_assists",
+      "agent_help": "The agent can prepare the configuration values and check the URI format; the developer must sign in to both dashboards and save the provider-side setting.",
+      "time_estimate": "5-10 min"
+    },
+    {
+      "evidence": "sourced",
+      "source_urls": [
+        "https://learn.microsoft.com/en-us/graph/auth-register-app-v2"
+      ],
+      "check_ids": [],
+      "title": "Create a client secret",
+      "actions": [
+        {
+          "text": "Open Certificates & secrets for the app registration.",
+          "url": "https://entra.microsoft.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade"
+        },
+        {
+          "text": "Select New client secret, enter a description, choose an expiration period, and select Add.",
+          "url": "https://entra.microsoft.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade"
+        },
+        {
+          "text": "Copy the secret Value immediately and store it in a password manager or secrets vault.",
+          "url": ""
+        }
+      ],
+      "note": "Microsoft limits client-secret lifetime to 24 months or less and recommends less than 12 months; the secret value is not displayed again after leaving the page.",
+      "actor": "you",
+      "agent_help": "The agent can specify a naming convention and expiration recommendation; only the developer can create and retrieve the secret.",
+      "time_estimate": "3-5 min"
+    },
+    {
+      "evidence": "sourced",
+      "source_urls": [
+        "https://learn.microsoft.com/en-us/graph/permissions-reference",
+        "https://learn.microsoft.com/en-us/entra/identity-platform/permissions-consent-overview"
+      ],
+      "check_ids": [],
+      "title": "Add least-privilege Microsoft Graph permissions",
+      "actions": [
+        {
+          "text": "Open API permissions for the app registration and select Add a permission.",
+          "url": "https://entra.microsoft.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade"
+        },
+        {
+          "text": "Select Microsoft Graph, choose Delegated permissions, and add User.Read plus only the Outlook permissions the agent needs.",
+          "url": "https://entra.microsoft.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade"
+        },
+        {
+          "text": "Use Mail.Read for reading mail, Mail.ReadWrite for modifying mail, Mail.Send for sending mail, and the corresponding Calendars or Contacts permissions only when required.",
+          "url": "https://learn.microsoft.com/en-us/graph/permissions-reference"
+        },
+        {
+          "text": "Save the permission list and copy the exact scope names for the Composio auth config.",
+          "url": ""
+        }
+      ],
+      "note": "Delegated permissions act on behalf of the signed-in user. Application permissions are broader, require administrator consent, and are usually inappropriate for a user-connected Composio OAuth flow.",
+      "actor": "agent_assists",
+      "agent_help": "The agent can map requested agent actions to minimum Graph scopes and draft a permission justification; the developer must add or approve the permissions in Entra.",
+      "time_estimate": "5-10 min"
+    },
+    {
+      "evidence": "sourced",
+      "source_urls": [
+        "https://learn.microsoft.com/en-us/entra/identity-platform/scopes-oidc",
+        "https://learn.microsoft.com/en-us/graph/auth-v2-user"
+      ],
+      "check_ids": [
+        "chk_6",
+        "chk_7"
+      ],
+      "title": "Complete the Composio OAuth configuration",
+      "actions": [
+        {
+          "text": "In the Composio OAuth2 auth-config form, enter the Entra Application (client) ID and client secret.",
+          "url": "https://app.composio.dev/"
+        },
+        {
+          "text": "Enter the delegated scopes required by the toolkit, typically User.Read offline_access Mail.Read and/or Mail.Send; include only the scopes actually used.",
+          "url": "https://app.composio.dev/"
+        },
+        {
+          "text": "Save the custom auth config and verify that its provider redirect URI is the same URI registered under the Entra app's Web platform.",
+          "url": "https://app.composio.dev/"
+        }
+      ],
+      "note": "Microsoft's v2 endpoint requires explicitly requesting offline_access when the integration needs refresh tokens. Access tokens last about one hour; refresh tokens are longer-lived but can be revoked or rotated.",
+      "actor": "agent_assists",
+      "agent_help": "The agent can prepare the scope string, compare both redirect URIs, and flag mismatches; the developer must enter credentials and save the auth config.",
+      "time_estimate": "5-10 min"
+    },
+    {
+      "evidence": "sourced",
+      "source_urls": [
+        "https://learn.microsoft.com/en-us/graph/auth-v2-user",
+        "https://learn.microsoft.com/en-us/entra/identity-platform/permissions-consent-overview"
+      ],
+      "check_ids": [
+        "chk_3",
+        "chk_4",
+        "chk_6",
+        "chk_7"
+      ],
+      "title": "Connect and test an Outlook account",
+      "actions": [
+        {
+          "text": "Start a connection from the Composio auth config or the application flow that uses it.",
+          "url": "https://app.composio.dev/"
+        },
+        {
+          "text": "Sign in with a work, school, or personal Microsoft account supported by the app's selected account type.",
+          "url": "https://login.microsoftonline.com/common/oauth2/v2.0/authorize"
+        },
+        {
+          "text": "Review and accept the requested Microsoft Graph delegated permissions, or have the tenant administrator approve them if the tenant blocks user consent.",
+          "url": "https://login.microsoftonline.com/common/oauth2/v2.0/authorize"
+        },
+        {
+          "text": "Run a least-privilege test such as reading the signed-in user's profile, listing a small set of messages, or sending a test email only if Mail.Send was approved.",
+          "url": ""
+        }
+      ],
+      "note": "Use a dedicated test mailbox where possible. Never test an agent's write or send capability against a production mailbox without an explicit human confirmation step.",
+      "actor": "you",
+      "agent_help": "The agent can provide the test checklist and inspect returned connection errors; the developer or test user must sign in and grant consent.",
+      "time_estimate": "5-15 min"
+    },
+    {
+      "evidence": "sourced",
+      "source_urls": [
+        "https://learn.microsoft.com/en-us/entra/identity-platform/publisher-verification-overview",
+        "https://learn.microsoft.com/en-us/entra/identity-platform/mark-app-as-publisher-verified"
+      ],
+      "check_ids": [
+        "chk_8"
+      ],
+      "title": "Prepare external distribution and publisher verification",
+      "actions": [
+        {
+          "text": "For a multitenant app, open Branding & properties and set a publisher domain that matches a verified tenant domain.",
+          "url": "https://entra.microsoft.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade"
+        },
+        {
+          "text": "Enroll or verify the organization's Microsoft AI Cloud Partner Program account and obtain the Partner One ID for the partner global account.",
+          "url": "https://aka.ms/PublisherVerificationPreview"
+        },
+        {
+          "text": "Select Add Partner ID to verify publisher, enter the Partner One ID, and select Verify and save.",
+          "url": "https://aka.ms/PublisherVerificationPreview"
+        },
+        {
+          "text": "If Microsoft or Partner Center requests business information, complete the verification request and wait for the result before broad external rollout.",
+          "url": "https://partner.microsoft.com/dashboard"
+        }
+      ],
+      "note": "Publisher verification is not normally needed for a single-tenant test. It becomes important for multitenant apps requesting more than basic sign-in/profile permissions, especially where customer tenants enforce verified-publisher consent policies.",
+      "actor": "agent_assists",
+      "agent_help": "The agent can draft the publisher description, privacy-policy text, scope rationale, and verification checklist; the developer must prove domain or business identity, accept terms, and complete Partner Center actions.",
+      "time_estimate": "15-30 min hands-on, plus external verification wait"
+    },
+    {
+      "evidence": "sourced",
+      "source_urls": [
+        "https://learn.microsoft.com/en-us/graph/auth-v2-user"
+      ],
+      "check_ids": [],
+      "title": "Promote the app without breaking existing connections",
+      "actions": [
+        {
+          "text": "Separate development and production app registrations if you need different redirect URIs, secrets, or account audiences.",
+          "url": "https://entra.microsoft.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade"
+        },
+        {
+          "text": "Rotate secrets before expiration and update the Composio auth config before the old secret expires.",
+          "url": "https://entra.microsoft.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade"
+        },
+        {
+          "text": "If you switch to a different OAuth app or client ID, ask existing users to reconnect through the new Composio auth config.",
+          "url": ""
+        }
+      ],
+      "note": "OAuth tokens are issued to a client ID. Existing tokens from a different app registration should not be assumed to work after switching credentials.",
+      "actor": "agent_assists",
+      "agent_help": "The agent can draft migration notices, check secret-expiration dates, and produce a reconnect checklist; the developer must perform credential rotation and customer communications.",
+      "time_estimate": "10-20 min"
+    }
+  ],
+  "approval": {
+    "evidence": "sourced",
+    "source_urls": [
+      "https://learn.microsoft.com/en-us/entra/identity-platform/publisher-verification-overview",
+      "https://learn.microsoft.com/en-us/partner-center/enroll/verification-responses",
+      "https://learn.microsoft.com/en-us/entra/identity-platform/permissions-consent-overview"
+    ],
+    "check_ids": [],
+    "summary": "There is no general Microsoft review queue required to create an Entra app or test it with the developer's own account. Approval can arise from three separate controls: the user's or tenant administrator's Graph consent, the customer's tenant consent policy, and optional-but-often-important publisher verification for multitenant external distribution. Partner Center business verification commonly takes 3-5 business days; after prerequisites are met, the publisher-verification association itself is documented as taking a few minutes.",
+    "when_needed": "Single-tenant testing: usually no Microsoft review beyond account or tenant consent. External organizational users: their administrators may need to grant consent. Multitenant apps requesting permissions beyond basic sign-in/profile, particularly in tenants enforcing verified-publisher policies: publisher verification may be required for reliable adoption. Application permissions and high-privilege Graph permissions require administrator consent.",
+    "typical_wait": "None for own-tenant testing; about 3-5 business days for Partner Center verification in typical cases, with additional review possible.",
+    "reviewers_check": [
+      "Partner Center verifies the organization's business and contact information; Microsoft may request additional information.",
+      "Publisher verification checks that the Partner One ID belongs to a verified Microsoft AI Cloud Partner Program account, the app has a matching publisher domain, and the operator has the required Entra and Partner Center roles.",
+      "Customer administrators review the requested Graph scopes, publisher identity, redirect URIs, privacy/security information, and whether the permissions are proportionate."
+    ]
+  },
+  "nuances": [
+    {
+      "evidence": "tested",
+      "source_urls": [],
+      "check_ids": [
+        "chk_6",
+        "chk_7"
+      ],
+      "text": "The authorization endpoint is https://login.microsoftonline.com/{tenant}/oauth2/v2.0/authorize and the token endpoint is https://login.microsoftonline.com/{tenant}/oauth2/v2.0/token; the common tenant supports both organizational and personal Microsoft accounts."
+    },
+    {
+      "evidence": "sourced",
+      "source_urls": [
+        "https://learn.microsoft.com/en-us/entra/identity-platform/v2-oauth2-auth-code-flow",
+        "https://learn.microsoft.com/en-us/graph/auth-v2-user"
+      ],
+      "check_ids": [],
+      "text": "Microsoft recommends authorization code flow with PKCE; the redirect URI supplied at authorization and token exchange must exactly match a registered URI."
+    },
+    {
+      "evidence": "sourced",
+      "source_urls": [
+        "https://learn.microsoft.com/en-us/entra/identity-platform/scopes-oidc"
+      ],
+      "check_ids": [],
+      "text": "Access tokens are valid for around one hour, and offline_access must be explicitly requested on the v2 endpoint to receive refresh tokens; refresh tokens are typically valid for about 90 days but can be revoked or rotated."
+    },
+    {
+      "evidence": "sourced",
+      "source_urls": [
+        "https://learn.microsoft.com/en-us/graph/permissions-reference"
+      ],
+      "check_ids": [],
+      "text": "Mail.Read, Mail.ReadWrite, and Mail.Send have distinct delegated meanings; application versions such as Mail.Read and Mail.Send operate without a signed-in user and require administrator consent."
+    },
+    {
+      "evidence": "sourced",
+      "source_urls": [
+        "https://learn.microsoft.com/en-us/entra/identity-platform/reply-url"
+      ],
+      "check_ids": [],
+      "text": "Microsoft requires HTTPS redirect URIs except certain localhost cases, treats redirect-URI paths as case-sensitive, and does not allow query parameters for apps that include personal Microsoft accounts."
+    },
+    {
+      "evidence": "sourced",
+      "source_urls": [
+        "https://learn.microsoft.com/en-us/outlook/rest/compare-graph",
+        "https://learn.microsoft.com/en-us/entra/identity-platform/scopes-oidc"
+      ],
+      "check_ids": [],
+      "text": "This guide assumes Microsoft Graph. Legacy Outlook REST integrations use Outlook resource-prefixed scopes such as https://outlook.office.com/Mail.Read, while Graph uses https://graph.microsoft.com or unqualified Graph permission names."
+    },
+    {
+      "evidence": "sourced",
+      "source_urls": [
+        "https://learn.microsoft.com/en-us/entra/identity-platform/publisher-verification-overview"
+      ],
+      "check_ids": [],
+      "text": "Risk-based consent policies can prevent users from consenting to many newly registered, unverified multitenant apps that request permissions beyond basic sign-in and profile access."
+    },
+    {
+      "evidence": "tested",
+      "source_urls": [],
+      "check_ids": [
+        "chk_1"
+      ],
+      "text": "Microsoft Outlook was not present in the supplied Composio OAuth toolkit directory check, so the developer should confirm the exact Composio toolkit name and whether custom OAuth configurations are currently supported before committing to launch."
+    }
+  ],
+  "blockers": [
+    {
+      "evidence": "tested",
+      "source_urls": [],
+      "check_ids": [
+        "chk_1"
+      ],
+      "title": "Composio toolkit availability is not confirmed",
+      "detail": "The supplied Composio directory check did not list Microsoft Outlook. The provider-side OAuth app can still be created, but the launch may be blocked if no compatible Composio toolkit or custom OAuth adapter exists.",
+      "how_to_unblock": "In Composio, search for Microsoft Graph, Outlook, Office 365, or a mail toolkit and attempt to create a custom OAuth2 auth config. If none exists, ask Composio support whether Microsoft Graph Outlook actions are supported and what toolkit identifier to use."
+    },
+    {
+      "evidence": "sourced",
+      "source_urls": [
+        "https://learn.microsoft.com/en-us/graph/auth-register-app-v2"
+      ],
+      "check_ids": [],
+      "title": "Insufficient Entra permissions",
+      "detail": "The developer may be unable to create or modify the app registration without an appropriate Entra role or tenant policy.",
+      "how_to_unblock": "Ask a tenant administrator to assign the required app-registration role or have the administrator create the registration, configure the redirect URI, add permissions, and securely transfer only the necessary client metadata."
+    },
+    {
+      "evidence": "sourced",
+      "source_urls": [
+        "https://learn.microsoft.com/en-us/entra/identity-platform/reply-url",
+        "https://learn.microsoft.com/en-us/entra/identity-platform/how-to-add-redirect-uri"
+      ],
+      "check_ids": [],
+      "title": "Redirect URI mismatch",
+      "detail": "Microsoft Entra rejects authorization when the Composio callback does not exactly match a registered URI, including case and path details.",
+      "how_to_unblock": "Copy the callback from the Composio auth-config form after selecting the toolkit and own credentials, then replace the provider-side Web redirect URI with that exact value."
+    },
+    {
+      "evidence": "sourced",
+      "source_urls": [
+        "https://learn.microsoft.com/en-us/entra/identity-platform/permissions-consent-overview",
+        "https://learn.microsoft.com/en-us/graph/permissions-reference"
+      ],
+      "check_ids": [],
+      "title": "Customer tenant blocks consent",
+      "detail": "The customer's Entra policy or the requested permission level may require an administrator to approve the app; application permissions and many high-privilege permissions cannot be approved by ordinary users.",
+      "how_to_unblock": "Reduce scopes to the minimum delegated permissions, provide the administrator with the app name, client ID, privacy/security documentation, and scope justification, then have the tenant administrator grant consent."
+    },
+    {
+      "evidence": "sourced",
+      "source_urls": [
+        "https://learn.microsoft.com/en-us/entra/identity-platform/publisher-verification-overview"
+      ],
+      "check_ids": [],
+      "title": "Unverified multitenant publisher",
+      "detail": "External users may see an unverified-publisher warning or be unable to consent where risk-based consent policies restrict unverified multitenant apps.",
+      "how_to_unblock": "Set a verified publisher domain, complete Microsoft AI Cloud Partner Program verification, and associate the partner global account's Partner One ID with the app."
+    }
+  ],
+  "technical": [
+    {
+      "evidence": "tested",
+      "source_urls": [],
+      "check_ids": [
+        "chk_6",
+        "chk_7"
+      ],
+      "label": "Authorization URL",
+      "value": "https://login.microsoftonline.com/{tenant}/oauth2/v2.0/authorize"
+    },
+    {
+      "evidence": "tested",
+      "source_urls": [],
+      "check_ids": [
+        "chk_6"
+      ],
+      "label": "Token URL",
+      "value": "https://login.microsoftonline.com/{tenant}/oauth2/v2.0/token"
+    },
+    {
+      "evidence": "sourced",
+      "source_urls": [
+        "https://learn.microsoft.com/en-us/entra/identity-platform/v2-oauth2-auth-code-flow"
+      ],
+      "check_ids": [],
+      "label": "PKCE",
+      "value": "Use authorization code flow with PKCE and code_challenge_method=S256; PKCE is required for SPA authorization-code flows and recommended for other application types."
+    },
+    {
+      "evidence": "sourced",
+      "source_urls": [
+        "https://learn.microsoft.com/en-us/graph/auth-v2-user",
+        "https://learn.microsoft.com/en-us/entra/identity-platform/scopes-oidc"
+      ],
+      "check_ids": [],
+      "label": "Refresh tokens",
+      "value": "Request offline_access explicitly on the v2 endpoint when long-lived delegated access is needed; access tokens last about one hour and refresh tokens last longer but may be revoked or rotated."
+    },
+    {
+      "evidence": "sourced",
+      "source_urls": [
+        "https://learn.microsoft.com/en-us/entra/identity-platform/reply-url"
+      ],
+      "check_ids": [],
+      "label": "Redirect URI rules",
+      "value": "Use HTTPS except permitted localhost cases; match registered URI values exactly, including path case and trailing-slash behavior. Personal-account app registrations cannot use query parameters in redirect URIs."
+    },
+    {
+      "evidence": "sourced",
+      "source_urls": [
+        "https://learn.microsoft.com/en-us/graph/permissions-reference"
+      ],
+      "check_ids": [],
+      "label": "Recommended delegated scopes",
+      "value": "Start with User.Read and the narrowest required mail/calendar scopes, such as Mail.Read, Mail.ReadWrite, Mail.Send, Calendars.Read, or Calendars.ReadWrite. Avoid application permissions for a user-connected Composio flow."
+    },
+    {
+      "evidence": "sourced",
+      "source_urls": [
+        "https://learn.microsoft.com/en-us/graph/permissions-reference",
+        "https://learn.microsoft.com/en-us/entra/identity-platform/permissions-consent-overview"
+      ],
+      "check_ids": [],
+      "label": "Admin consent",
+      "value": "Delegated permissions act on behalf of a signed-in user; application permissions act without a signed-in user and generally require administrator consent."
+    }
+  ],
+  "agent_split": {
+    "agent_can": [
+      "Research Microsoft Graph permissions and recommend least-privilege delegated scopes.",
+      "Draft the app name, description, privacy-policy text, scope justifications, and external-distribution checklist.",
+      "Verify Microsoft documentation, Entra OAuth endpoints, redirect-URI rules, and publisher-verification requirements.",
+      "Compare the Composio callback URI with the provider-side registration and identify mismatches.",
+      "Prepare a test plan and migration notice for users who must reconnect after a client-ID switch."
+    ],
+    "you_must": [
+      "Sign in to Microsoft Entra, create or modify the app registration, accept Microsoft terms, and manage tenant roles.",
+      "Create and copy the client secret, then store it securely.",
+      "Sign in to Composio and save the custom OAuth auth config using the developer's credentials.",
+      "Sign in with a test Outlook account and grant delegated consent.",
+      "Obtain administrator consent in customer tenants when required.",
+      "Prove domain or business identity, complete Partner Center verification, and respond to Microsoft reviewers if publisher verification is needed.",
+      "Pay for or enroll in any Microsoft partner program or other commercial service if required."
+    ]
+  },
+  "open_questions": [
+    "Which exact Composio toolkit identifier should be used: Microsoft Graph, Outlook, Office 365, or another mail toolkit? The supplied directory check did not list Microsoft Outlook.",
+    "Does the intended launch support organizational Microsoft 365 accounts, personal Outlook.com accounts, or both? This determines the Entra supported-account type and redirect-URI restrictions.",
+    "Which actions will the agent perform: read mail, modify mail, send mail, manage calendar events, or access contacts? Final scopes should be reduced to that action set.",
+    "Will each customer connect an individual mailbox through delegated OAuth, or is unattended tenant-wide automation required? The latter changes the design to application permissions and administrator consent.",
+    "Does the target customer base enforce verified-publisher-only consent or require a privacy policy, security review, demo, or marketplace listing before approval?"
+  ],
+  "slug": "microsoft-outlook",
+  "composio": {
+    "managed_oauth": "yes",
+    "detail": "Composio provides a managed OAuth app for Outlook, so users can connect today. Register your own app for your brand on the consent screen, custom scopes, or your own rate limits. Its auth config form asks for: Client id, Client secret. Redirect URI to register with the provider: https://backend.composio.dev/api/v1/auth-apps/add",
+    "source_url": "https://docs.composio.dev/toolkits/outlook",
+    "toolkit_slug": "outlook",
+    "auth_schemes": [
+      {
+        "mode": "OAUTH2",
+        "managed": true,
+        "config_fields": [
+          "Client id",
+          "Client secret"
+        ],
+        "optional_fields": [],
+        "redirect_uri": "https://backend.composio.dev/api/v1/auth-apps/add",
+        "default_scopes": "Calendars.Read,Calendars.ReadWrite,Calendars.ReadWrite.Shared,Contacts.ReadWrite,Chat.ReadWrite,Mail.Read,Mail.ReadWrite,Mail.Send,MailboxSettings.Read,MailboxSettings.ReadWrite,offline_access,User.Read",
+        "connect_fields": [],
+        "authorization_url": "https://login.microsoftonline.com/common/oauth2/v2.0/authorize",
+        "token_url": "https://login.microsoftonline.com/common/oauth2/v2.0/token"
+      },
+      {
+        "mode": "S2S_OAUTH2",
+        "managed": false,
+        "config_fields": [
+          "Client ID",
+          "Client Secret",
+          "Tenant ID"
+        ],
+        "optional_fields": [],
+        "redirect_uri": "",
+        "default_scopes": "https://{{base_url_region}}/.default",
+        "connect_fields": [],
+        "authorization_url": "",
+        "token_url": ""
+      }
+    ],
+    "auth_guide_url": "",
+    "checked_via": "api"
+  },
+  "sources": [
+    {
+      "url": "https://docs.composio.dev/toolkits/managed-auth",
+      "title": "Composio: Managed OAuth apps",
+      "kind": "fetched",
+      "status_code": 200
+    },
+    {
+      "url": "https://learn.microsoft.com/en-us/graph/auth-register-app-v2",
+      "title": "Register an application with the Microsoft identity platform - Microsoft Graph | Microsoft Learn",
+      "kind": "fetched",
+      "status_code": 200
+    },
+    {
+      "url": "https://learn.microsoft.com/en-us/entra/identity-platform/how-to-add-redirect-uri",
+      "title": "How to add a redirect URI to your application - Microsoft identity platform | Microsoft Learn",
+      "kind": "fetched",
+      "status_code": 200
+    },
+    {
+      "url": "https://learn.microsoft.com/en-us/graph/permissions-reference",
+      "title": "Microsoft Graph permissions reference  - Microsoft Graph | Microsoft Learn",
+      "kind": "fetched",
+      "status_code": 200
+    },
+    {
+      "url": "https://learn.microsoft.com/en-us/entra/identity-platform/mark-app-as-publisher-verified",
+      "title": "Mark an app as publisher verified - Microsoft identity platform | Microsoft Learn",
+      "kind": "fetched",
+      "status_code": 200
+    },
+    {
+      "url": "https://learn.microsoft.com/en-us/entra/identity-platform/reply-url",
+      "title": "Redirect URI (reply URL) best practices and limitations - Microsoft identity platform | Microsoft Learn",
+      "kind": "fetched",
+      "status_code": 200
+    },
+    {
+      "url": "https://entra.microsoft.com/",
+      "title": "Microsoft Entra admin center",
+      "kind": "fetched",
+      "status_code": 200
+    },
+    {
+      "url": "https://learn.microsoft.com/en-us/entra/identity-platform/v2-oauth2-auth-code-flow",
+      "title": "Microsoft identity platform and OAuth 2.0 authorization code flow - Microsoft identity platform | Microsoft Learn",
+      "kind": "fetched",
+      "status_code": 200
+    },
+    {
+      "url": "https://learn.microsoft.com/en-us/entra/identity-platform/permissions-consent-overview",
+      "title": "Overview of permissions and consent in the Microsoft identity platform - Microsoft identity platform | Microsoft Learn",
+      "kind": "fetched",
+      "status_code": 200
+    },
+    {
+      "url": "https://learn.microsoft.com/en-us/entra/identity-platform/scopes-oidc",
+      "title": "Scopes and permissions in the Microsoft identity platform - Microsoft identity platform | Microsoft Learn",
+      "kind": "fetched",
+      "status_code": 200
+    },
+    {
+      "url": "https://learn.microsoft.com/en-us/graph/auth-v2-user",
+      "title": "Get access on behalf of a user - Microsoft Graph | Microsoft Learn",
+      "kind": "fetched",
+      "status_code": 200
+    },
+    {
+      "url": "https://login.microsoftonline.com/common/v2.0/.well-known/openid-configuration",
+      "title": "OAuth discovery document",
+      "kind": "fetched",
+      "status_code": 200
+    },
+    {
+      "url": "https://learn.microsoft.com/en-us/outlook/rest/compare-graph",
+      "title": "",
+      "kind": "search_result",
+      "status_code": null
+    },
+    {
+      "url": "https://learn.microsoft.com/en-us/entra/identity-platform/publisher-verification-overview",
+      "title": "",
+      "kind": "search_result",
+      "status_code": null
+    },
+    {
+      "url": "https://learn.microsoft.com/en-us/partner-center/enroll/verification-responses",
+      "title": "",
+      "kind": "search_result",
+      "status_code": null
+    }
+  ],
+  "checks": [
+    {
+      "check_id": "chk_1",
+      "name": "Composio managed OAuth directory",
+      "target": "https://docs.composio.dev/toolkits/managed-auth",
+      "passed": true,
+      "summary": "Not listed in Composio's OAuth toolkit directory. It may use API keys, or Composio may not support it yet."
+    },
+    {
+      "check_id": "chk_2",
+      "name": "URL reachable",
+      "target": "https://entra.microsoft.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade",
+      "passed": true,
+      "summary": "HTTP 200"
+    },
+    {
+      "check_id": "chk_3",
+      "name": "URL reachable",
+      "target": "https://login.microsoftonline.com/common/oauth2/v2.0/authorize",
+      "passed": true,
+      "summary": "HTTP 200"
+    },
+    {
+      "check_id": "chk_4",
+      "name": "URL reachable",
+      "target": "https://login.microsoftonline.com/common/oauth2/v2.0/token",
+      "passed": true,
+      "summary": "HTTP 200"
+    },
+    {
+      "check_id": "chk_5",
+      "name": "URL reachable",
+      "target": "https://learn.microsoft.com/en-us/graph/permissions-reference",
+      "passed": true,
+      "summary": "HTTP 200"
+    },
+    {
+      "check_id": "chk_6",
+      "name": "OAuth discovery document",
+      "target": "https://login.microsoftonline.com/common/v2.0/.well-known/openid-configuration",
+      "passed": true,
+      "summary": "Found; authorize: https://login.microsoftonline.com/common/oauth2/v2.0/authorize"
+    },
+    {
+      "check_id": "chk_7",
+      "name": "Authorize endpoint responds",
+      "target": "https://login.microsoftonline.com/common/oauth2/v2.0/authorize",
+      "passed": true,
+      "summary": "HTTP 200 in 0.2s"
+    },
+    {
+      "check_id": "chk_8",
+      "name": "URL reachable",
+      "target": "https://aka.ms/PublisherVerificationPreview",
+      "passed": true,
+      "summary": "HTTP 200, redirected to https://portal.azure.com/#blade/Microsoft_AAD_RegisteredApps/ApplicationsListBlade"
+    },
+    {
+      "check_id": "chk_9",
+      "name": "URL reachable",
+      "target": "https://partner.microsoft.com/dashboard",
+      "passed": false,
+      "summary": "Request failed: [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1081)"
+    },
+    {
+      "check_id": "chk_10",
+      "name": "URL reachable",
+      "target": "https://app.composio.dev/",
+      "passed": false,
+      "summary": "Request failed: More than 5 redirects (last: https://workos.composio.dev/user_management/authorize?client_id=client_01JY0ZDGPXMB4R2FBRV…"
+    },
+    {
+      "check_id": "chk_11",
+      "name": "URL reachable",
+      "target": "https://learn.microsoft.com/en-us/entra/identity-platform/publisher-verification-overview",
+      "passed": true,
+      "summary": "HTTP 200"
+    }
+  ],
+  "research_log": [
+    {
+      "type": "status",
+      "message": "Researching microsoft outlook with gpt-5.6-luna",
+      "at": 0.1
+    },
+    {
+      "type": "status",
+      "message": "Checking Composio's managed OAuth directory",
+      "at": 0.1
+    },
+    {
+      "type": "check",
+      "check_id": "chk_1",
+      "name": "Composio managed OAuth directory",
+      "target": "https://docs.composio.dev/toolkits/managed-auth",
+      "passed": true,
+      "summary": "Not listed in Composio's OAuth toolkit directory. It may use API keys, or Composio may not support it yet.",
+      "at": 0.2
+    },
+    {
+      "type": "search",
+      "query": "site:learn.microsoft.com Microsoft identity platform register application redirect URI app registration supported account types client secret API permissions admin consent verification publisher verification OAuth Micro…",
+      "at": 9.7
+    },
+    {
+      "type": "search",
+      "query": "site:learn.microsoft.com Microsoft Graph Outlook mail permissions delegated permissions Mail.Read Mail.Send offline_access refresh tokens authorization code PKCE",
+      "at": 9.7
+    },
+    {
+      "type": "search",
+      "query": "site:learn.microsoft.com Microsoft Entra app verification publisher verification consent screen unverified app warning timeline",
+      "at": 9.7
+    },
+    {
+      "type": "search",
+      "query": "site:learn.microsoft.com Microsoft identity platform app registration portal register application redirect URI",
+      "at": 9.7
+    },
+    {
+      "type": "fetch",
+      "url": "https://learn.microsoft.com/en-us/graph/auth-register-app-v2",
+      "ok": true,
+      "status": 200,
+      "title": "Register an application with the Microsoft identity platform - Microsoft Graph | Microsof…",
+      "at": 10.4
+    },
+    {
+      "type": "fetch",
+      "url": "https://learn.microsoft.com/en-us/entra/identity-platform/how-to-add-redirect-uri",
+      "ok": true,
+      "status": 200,
+      "title": "How to add a redirect URI to your application - Microsoft identity platform | Microsoft L…",
+      "at": 10.8
+    },
+    {
+      "type": "fetch",
+      "url": "https://learn.microsoft.com/en-us/graph/permissions-reference",
+      "ok": true,
+      "status": 200,
+      "title": "Microsoft Graph permissions reference - Microsoft Graph | Microsoft Learn",
+      "at": 11.6
+    },
+    {
+      "type": "fetch",
+      "url": "https://learn.microsoft.com/en-us/entra/identity-platform/mark-app-as-publisher-verified",
+      "ok": true,
+      "status": 200,
+      "title": "Mark an app as publisher verified - Microsoft identity platform | Microsoft Learn",
+      "at": 12.0
+    },
+    {
+      "type": "fetch",
+      "url": "https://learn.microsoft.com/en-us/entra/identity-platform/reply-url",
+      "ok": true,
+      "status": 200,
+      "title": "Redirect URI (reply URL) best practices and limitations - Microsoft identity platform | M…",
+      "at": 12.3
+    },
+    {
+      "type": "fetch",
+      "url": "https://entra.microsoft.com/",
+      "ok": true,
+      "status": 200,
+      "title": "Microsoft Entra admin center",
+      "at": 13.0
+    },
+    {
+      "type": "fetch",
+      "url": "https://learn.microsoft.com/en-us/entra/identity-platform/v2-oauth2-auth-code-flow",
+      "ok": true,
+      "status": 200,
+      "title": "Microsoft identity platform and OAuth 2.0 authorization code flow - Microsoft identity pl…",
+      "at": 17.5
+    },
+    {
+      "type": "fetch",
+      "url": "https://learn.microsoft.com/en-us/entra/identity-platform/permissions-consent-overview",
+      "ok": true,
+      "status": 200,
+      "title": "Overview of permissions and consent in the Microsoft identity platform - Microsoft identi…",
+      "at": 17.9
+    },
+    {
+      "type": "fetch",
+      "url": "https://learn.microsoft.com/en-us/entra/identity-platform/scopes-oidc",
+      "ok": true,
+      "status": 200,
+      "title": "Scopes and permissions in the Microsoft identity platform - Microsoft identity platform |…",
+      "at": 18.2
+    },
+    {
+      "type": "fetch",
+      "url": "https://learn.microsoft.com/en-us/graph/auth-v2-user",
+      "ok": true,
+      "status": 200,
+      "title": "Get access on behalf of a user - Microsoft Graph | Microsoft Learn",
+      "at": 19.2
+    },
+    {
+      "type": "check",
+      "check_id": "chk_2",
+      "name": "URL reachable",
+      "target": "https://entra.microsoft.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade",
+      "passed": true,
+      "summary": "HTTP 200",
+      "at": 25.2
+    },
+    {
+      "type": "check",
+      "check_id": "chk_3",
+      "name": "URL reachable",
+      "target": "https://login.microsoftonline.com/common/oauth2/v2.0/authorize",
+      "passed": true,
+      "summary": "HTTP 200",
+      "at": 25.5
+    },
+    {
+      "type": "check",
+      "check_id": "chk_4",
+      "name": "URL reachable",
+      "target": "https://login.microsoftonline.com/common/oauth2/v2.0/token",
+      "passed": true,
+      "summary": "HTTP 200",
+      "at": 25.7
+    },
+    {
+      "type": "check",
+      "check_id": "chk_5",
+      "name": "URL reachable",
+      "target": "https://learn.microsoft.com/en-us/graph/permissions-reference",
+      "passed": true,
+      "summary": "HTTP 200",
+      "at": 26.5
+    },
+    {
+      "type": "check",
+      "check_id": "chk_6",
+      "name": "OAuth discovery document",
+      "target": "https://login.microsoftonline.com/common/v2.0/.well-known/openid-configuration",
+      "passed": true,
+      "summary": "Found; authorize: https://login.microsoftonline.com/common/oauth2/v2.0/authorize",
+      "at": 26.7
+    },
+    {
+      "type": "check",
+      "check_id": "chk_7",
+      "name": "Authorize endpoint responds",
+      "target": "https://login.microsoftonline.com/common/oauth2/v2.0/authorize",
+      "passed": true,
+      "summary": "HTTP 200 in 0.2s",
+      "at": 26.8
+    },
+    {
+      "type": "search",
+      "query": "site:learn.microsoft.com/en-us/entra/identity-platform app verification sensitive permissions Microsoft Graph app verification publisher verification",
+      "at": 37.7
+    },
+    {
+      "type": "search",
+      "query": "site:learn.microsoft.com/en-us/entra/identity-platform admin consent user consent verification app requires publisher verification unverified app",
+      "at": 37.7
+    },
+    {
+      "type": "search",
+      "query": "site:learn.microsoft.com/en-us/partner-center Microsoft Graph app verification review timeline",
+      "at": 37.7
+    },
+    {
+      "type": "check",
+      "check_id": "chk_8",
+      "name": "URL reachable",
+      "target": "https://aka.ms/PublisherVerificationPreview",
+      "passed": true,
+      "summary": "HTTP 200, redirected to https://portal.azure.com/#blade/Microsoft_AAD_RegisteredApps/ApplicationsListBlade",
+      "at": 39.3
+    },
+    {
+      "type": "check",
+      "check_id": "chk_9",
+      "name": "URL reachable",
+      "target": "https://partner.microsoft.com/dashboard",
+      "passed": false,
+      "summary": "Request failed: [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (_ssl.c:1081)",
+      "at": 39.4
+    },
+    {
+      "type": "check",
+      "check_id": "chk_10",
+      "name": "URL reachable",
+      "target": "https://app.composio.dev/",
+      "passed": false,
+      "summary": "Request failed: More than 5 redirects (last: https://workos.composio.dev/user_management/authorize?client_id=client_01JY0ZDGPXMB4R2FBRV…",
+      "at": 41.6
+    },
+    {
+      "type": "check",
+      "check_id": "chk_11",
+      "name": "URL reachable",
+      "target": "https://learn.microsoft.com/en-us/entra/identity-platform/publisher-verification-overview",
+      "passed": true,
+      "summary": "HTTP 200",
+      "at": 42.0
+    },
+    {
+      "type": "status",
+      "message": "Checking every claim against what the agent actually saw",
+      "at": 95.6
+    }
+  ],
+  "review": null,
+  "meta": {
+    "origin": "library",
+    "query": "microsoft outlook",
+    "provider": "openai",
+    "model": "gpt-5.6-luna",
+    "generated_at": "2026-12-04T14:31:42+00:00",
+    "duration_seconds": 95.6,
+    "evidence_adjustments": 0
+  }
+}

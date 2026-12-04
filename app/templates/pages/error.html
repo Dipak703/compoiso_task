@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+
+{% block title %}{{ status_code }} · OAuth Pathfinder{% endblock %}
+
+{% block content %}
+<div class="eyebrow">Error {{ status_code }}</div>
+<h1>{{ message }}</h1>
+<p class="lead">Browse the library on the left, or generate a guide for the app you're looking for.</p>
+<div class="btn-row actions">
+  <a class="btn btn-primary" href="/#generate">Generate a guide</a>
+  <a class="btn" href="/">Back to the library</a>
+</div>
+{% endblock %}

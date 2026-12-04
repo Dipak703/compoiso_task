@@ -1,0 +1,298 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import proof, evidence_badge %}
+
+{% block title %}{{ guide.app_name }} OAuth app setup · OAuth Pathfinder{% endblock %}
+{% block description %}{{ guide.verdict.one_line }} {{ guide.summary }}{% endblock %}
+{% block content_class %}content-narrow{% endblock %}
+
+{% block content %}
+<div class="crumbs"><a href="/">Guides</a> / {{ DIFFICULTY_LABELS[guide.verdict.difficulty] }} / {{ guide.category }}</div>
+<div class="title-row">
+  <h1>{{ guide.app_name }}</h1>
+</div>
+<div class="badge-row">
+  <span class="badge badge-{{ guide.verdict.difficulty }}">{{ DIFFICULTY_LABELS[guide.verdict.difficulty] }}</span>
+  <span class="badge">{{ APPROVAL_LABELS[guide.verdict.approval_required] }}</span>
+  {% if guide.meta.origin == "generated" %}<span class="badge badge-blue">Generated live</span>{% else %}<span class="badge">Library</span>{% endif %}
+  {% if guide.review and guide.review.reviewed %}<span class="badge badge-teal">Spot-checked {{ guide.review.reviewed_on }}</span>{% endif %}
+</div>
+<p class="lead">{{ guide.summary }}</p>
+
+<div class="btn-row actions">
+  {% if providers %}<button class="btn btn-sm btn-ask" type="button" data-chat-open>Ask AI <span class="kbd">Ctrl I</span></button>{% endif %}
+  <button class="btn btn-sm" type="button" data-copy-link>Copy link</button>
+  <a class="btn btn-sm" href="/guides/{{ guide.slug }}.md" target="_blank">Markdown</a>
+  <a class="btn btn-sm" href="/guides/{{ guide.slug }}.json" target="_blank">JSON for agents</a>
+  {% if guide.developer_portal_url %}<a class="btn btn-sm btn-link" href="{{ guide.developer_portal_url|safe_url }}" target="_blank" rel="noopener noreferrer">Developer portal ↗</a>{% endif %}
+</div>
+<p class="form-error" data-form-error role="alert"></p>
+
+<div class="stats">
+  <div class="stat">
+    <div class="stat-label">Hands-on time</div>
+    <div class="stat-value">{{ guide.verdict.hands_on_time }}</div>
+    <div class="stat-note">{{ guide.verdict.difficulty_reason }}</div>
+  </div>
+  <div class="stat">
+    <div class="stat-label">Wait for review</div>
+    <div class="stat-value">{{ guide.verdict.approval_wait }}</div>
+    <div class="stat-note">{{ APPROVAL_LABELS[guide.verdict.approval_required] }}</div>
+  </div>
+  <div class="stat">
+    <div class="stat-label">First test connection</div>
+    <div class="stat-value" style="font-size: 16px;">{{ guide.verdict.time_to_first_test }}</div>
+  </div>
+  <div class="stat">
+    <div class="stat-label">Evidence</div>
+    <div class="evidence-bar">
+      <span class="badge badge-tested">{{ counts.tested }} tested</span>
+      <span class="badge badge-sourced">{{ counts.sourced }} sourced</span>
+      <span class="badge badge-uncertain">{{ counts.uncertain }} uncertain</span>
+    </div>
+  </div>
+</div>
+
+<div class="callout">
+  <span class="callout-icon">COMPOSIO</span>
+  <div>
+    <b style="color: var(--text-strong);">
+      {% if guide.composio.managed_oauth == "yes" %}Managed OAuth app available{% elif guide.composio.managed_oauth == "no" %}Bring your own OAuth app{% elif guide.composio.managed_oauth == "not_oauth" %}No OAuth app needed{% else %}Managed OAuth status unclear{% endif %}
+    </b>
+    {% if guide.composio.checked_via == "api" %}<span class="badge badge-teal" style="margin-left: 8px;">From Composio's API</span>{% endif %}
+    <p class="muted" style="margin-top: 4px;">{{ guide.composio.detail.split(" Its auth config form")[0] }} <a href="{{ guide.composio.source_url|safe_url }}" target="_blank" rel="noopener noreferrer">Composio docs ↗</a>{% if guide.composio.auth_guide_url %} · <a href="{{ guide.composio.auth_guide_url|safe_url }}" target="_blank" rel="noopener noreferrer">Composio's setup guide ↗</a>{% endif %}</p>
+    {% for scheme in guide.composio.auth_schemes %}
+      <div class="scheme">
+        <div class="scheme-head">
+          <span class="badge badge-blue">{{ scheme.mode }}</span>
+          {% if scheme.managed %}<span class="badge badge-teal">Composio-managed</span>{% else %}<span class="badge">Your own credentials</span>{% endif %}
+        </div>
+        {% if scheme.config_fields %}<div class="scheme-row"><span class="scheme-label">Composio asks for</span>{% for field in scheme.config_fields %}<code>{{ field }}</code>{% endfor %}</div>{% endif %}
+        {% if scheme.redirect_uri %}<div class="scheme-row"><span class="scheme-label">Redirect URI</span><code>{{ scheme.redirect_uri }}</code><button class="btn btn-sm copy-btn" type="button" data-copy-text="{{ scheme.redirect_uri }}">Copy</button></div>{% endif %}
+        {% if scheme.default_scopes %}<div class="scheme-row"><span class="scheme-label">Default scopes</span><code class="wrap">{{ scheme.default_scopes }}</code></div>{% endif %}
+        {% if scheme.connect_fields %}<div class="scheme-row"><span class="scheme-label">Users enter</span>{% for field in scheme.connect_fields %}<code>{{ field }}</code>{% endfor %}</div>{% endif %}
+      </div>
+    {% endfor %}
+  </div>
+</div>
+
+{% if guide.prerequisites %}
+<section class="section" id="before">
+  <div class="eyebrow">Before you start</div>
+  <div class="item-list">
+    {% for fact in guide.prerequisites %}
+      <div class="item"><div class="item-text">{{ fact.text|linkify }}</div>{{ proof(fact) }}</div>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+<section class="section" id="steps">
+  <div class="eyebrow">Steps</div>
+  <h2>From zero to an approved app</h2>
+  <ol class="timeline" style="margin-top: 24px;">
+    {% for step in guide.steps %}
+      <li>
+        <div class="step-head">
+          <h3>{{ step.title }}</h3>
+          <span class="badge badge-{{ step.actor }}">{{ ACTOR_LABELS[step.actor] }}</span>
+          <span class="step-time">{{ step.time_estimate }}</span>
+        </div>
+        <ul class="step-actions">
+          {% for action in step.actions %}
+            <li>
+              <span>{{ action.text|linkify }}</span>
+              {% if action.url and action.url|safe_url != "#" %}
+                <a class="go" href="{{ action.url|safe_url }}" target="_blank" rel="noopener noreferrer">{{ action.url|pretty_url }} ↗</a>
+                {% if action.url|normalize_url in opened %}<span class="link-state ok" title="The agent opened this link during research">checked</span>{% else %}<span class="link-state" title="The agent suggested this link but did not open it">unverified</span>{% endif %}
+              {% endif %}
+            </li>
+          {% endfor %}
+        </ul>
+        {% if step.note %}<p class="step-note">{{ step.note|linkify }}</p>{% endif %}
+        {% if step.agent_help %}<div class="agent-help"><b>Agent</b>{{ step.agent_help }}</div>{% endif %}
+        {{ proof(step) }}
+      </li>
+    {% endfor %}
+  </ol>
+</section>
+
+<section class="section" id="approval">
+  <div class="eyebrow">Approval</div>
+  <h2>Review and verification</h2>
+  <div class="item" style="margin-top: 18px;">
+    <p class="item-text">{{ guide.approval.summary|linkify }}</p>
+    <div class="two-col" style="margin-top: 14px;">
+      <div><div class="stat-label">When it's needed</div><p style="margin-top: 6px;">{{ guide.approval.when_needed }}</p></div>
+      <div><div class="stat-label">Typical wait</div><p style="margin-top: 6px;">{{ guide.approval.typical_wait }}</p></div>
+    </div>
+    {% if guide.approval.reviewers_check %}
+      <div class="stat-label" style="margin-top: 16px;">What reviewers check</div>
+      <ul class="plain-list">{% for point in guide.approval.reviewers_check %}<li>{{ point }}</li>{% endfor %}</ul>
+    {% endif %}
+    {{ proof(guide.approval) }}
+  </div>
+</section>
+
+{% if guide.blockers %}
+<section class="section" id="blockers">
+  <div class="eyebrow">Blockers</div>
+  <h2>What can stop or slow you</h2>
+  <div class="item-list" style="margin-top: 18px;">
+    {% for blocker in guide.blockers %}
+      <div class="item">
+        <h3>{{ blocker.title }}</h3>
+        <p style="margin-top: 6px;">{{ blocker.detail|linkify }}</p>
+        <p style="margin-top: 8px;"><span class="badge badge-teal">Way forward</span> {{ blocker.how_to_unblock|linkify }}</p>
+        {{ proof(blocker) }}
+      </div>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+{% if guide.nuances %}
+<section class="section" id="nuances">
+  <div class="eyebrow">Nuances</div>
+  <h2>Details that change your setup</h2>
+  <div class="item-list" style="margin-top: 18px;">
+    {% for fact in guide.nuances %}
+      <div class="item"><div class="item-text">{{ fact.text|linkify }}</div>{{ proof(fact) }}</div>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+<section class="section" id="split">
+  <div class="eyebrow">Agent vs. you</div>
+  <h2>Where an agent helps and where you take over</h2>
+  <div class="two-col" style="margin-top: 18px;">
+    <div class="card">
+      <span class="badge badge-agent">Agent can</span>
+      <ul class="plain-list">{% for point in guide.agent_split.agent_can %}<li>{{ point }}</li>{% endfor %}</ul>
+    </div>
+    <div class="card">
+      <span class="badge badge-you">You must</span>
+      <ul class="plain-list">{% for point in guide.agent_split.you_must %}<li>{{ point }}</li>{% endfor %}</ul>
+    </div>
+  </div>
+</section>
+
+{% if guide.technical %}
+<section class="section" id="technical">
+  <div class="eyebrow">Technical details</div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Detail</th><th>Value</th><th>Evidence</th></tr></thead>
+      <tbody>
+        {% for detail in guide.technical %}
+          <tr>
+            <td>{{ detail.label }}</td>
+            <td><span class="wrap">{{ detail.value|linkify }}</span></td>
+            <td>{{ proof(detail) }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endif %}
+
+{% if guide.open_questions %}
+<section class="section" id="open">
+  <div class="eyebrow">Still uncertain</div>
+  <h2>Confirm these yourself</h2>
+  <ul class="plain-list" style="margin-top: 14px;">{% for question in guide.open_questions %}<li>{{ question }}</li>{% endfor %}</ul>
+</section>
+{% endif %}
+
+{% if guide.review and guide.review.notes %}
+<section class="section" id="review">
+  <div class="eyebrow">Spot check</div>
+  <h2>What we checked and corrected</h2>
+  <ul class="plain-list" style="margin-top: 14px;">{% for note in guide.review.notes %}<li>{{ note|linkify }}</li>{% endfor %}</ul>
+</section>
+{% endif %}
+
+<section class="section" id="research">
+  <div class="eyebrow">How this guide was researched</div>
+  <p class="muted">
+    Written by <span class="mono">{{ guide.meta.model }}</span> on {{ guide.meta.generated_at[:10] }} in {{ guide.meta.duration_seconds|round|int }}s.
+    {% if guide.meta.evidence_adjustments %}Code downgraded or trimmed {{ guide.meta.evidence_adjustments }} claim(s) that cited sources the agent never saw.{% else %}Every cited source and check matched what the agent actually saw.{% endif %}
+  </p>
+
+  {% if guide.checks %}
+  <h3 style="margin-top: 22px;">Checks the agent ran</h3>
+  <div class="table-wrap" style="margin-top: 10px;">
+    <table>
+      <thead><tr><th>ID</th><th>Check</th><th>Target</th><th>Result</th></tr></thead>
+      <tbody>
+        {% for check in guide.checks %}
+          <tr id="{{ check.check_id }}">
+            <td class="mono">{{ check.check_id }}</td>
+            <td>{{ check.name }}</td>
+            <td class="mono"><span class="wrap">{{ check.target }}</span></td>
+            <td><span class="badge badge-{{ 'pass' if check.passed else 'fail' }}">{{ 'Pass' if check.passed else 'Fail' }}</span> <span class="muted">{{ check.summary }}</span></td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+
+  {% if guide.sources %}
+  <h3 style="margin-top: 22px;">Sources</h3>
+  <ul class="plain-list">
+    {% for source in guide.sources %}
+      <li><a href="{{ source.url|safe_url }}" target="_blank" rel="noopener noreferrer">{{ source.title or source.url|domain }}</a> <span class="faint mono" style="font-size: 12px;">{{ 'read' if source.kind == 'fetched' else 'search result' }} · {{ source.url|domain }}</span></li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+
+  {% if guide.research_log %}
+  <details class="log">
+    <summary>Full research log ({{ guide.research_log|length }} events)</summary>
+    <div class="feed" style="margin-top: 12px;">
+      {% for event in guide.research_log %}
+        <div class="feed-row">
+          <span class="feed-time">{{ event.at }}s</span>
+          <span class="feed-kind"><span class="badge">{{ event.type }}</span></span>
+          <span class="feed-text">{{ event.query or event.message or event.summary or event.url }}{% if event.type == "fetch" %} <span class="sub">{{ event.status }}</span>{% endif %}</span>
+        </div>
+      {% endfor %}
+    </div>
+  </details>
+  {% endif %}
+</section>
+
+{% if providers %}
+<button class="chat-fab" type="button" data-chat-open data-chat-fab>
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>
+  Ask AI about {{ guide.app_name }}
+</button>
+<aside class="chat" data-chat data-slug="{{ guide.slug }}" hidden aria-label="Ask about {{ guide.app_name }}">
+  <header class="chat-head">
+    <div>
+      <div class="eyebrow" style="margin: 0;">Ask AI</div>
+      <h3>{{ guide.app_name }} OAuth setup</h3>
+    </div>
+    <button class="chat-close" type="button" data-chat-close aria-label="Close">×</button>
+  </header>
+  <div class="chat-log" data-chat-log aria-live="polite">
+    <div class="chat-msg bot">I answer from this guide and its sources, and I'll say when something isn't covered. Try one of these:</div>
+    <div class="chat-suggest">
+      <button type="button" data-chat-suggest>What should I do first?</button>
+      <button type="button" data-chat-suggest>How long until I can launch to real users?</button>
+      <button type="button" data-chat-suggest>What could get my app rejected?</button>
+      <button type="button" data-chat-suggest>What can an agent do for me here?</button>
+    </div>
+  </div>
+  <form class="chat-form" data-chat-form autocomplete="off">
+    <textarea name="question" rows="2" maxlength="1500" placeholder="Ask about {{ guide.app_name }}…" aria-label="Your question" required></textarea>
+    <button class="btn btn-primary btn-sm" type="submit">Send</button>
+  </form>
+  <p class="chat-foot">Answers come from this guide. Check the linked sources before you act.</p>
+</aside>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}{% if providers %}<script src="/static/js/chat.js" defer></script>{% endif %}{% endblock %}
