@@ -220,6 +220,7 @@ The live app runs on a Linux VPS: **Nginx (HTTPS) → uvicorn on 127.0.0.1:8076 
 - "Sourced" means a page the model read supports the claim as the model understood it. Only the Gmail guide has been spot-checked against official pages so far, and no guide has had a full human audit.
 - Live runs are kept in memory: a restart drops runs that are still in progress (saved guides are kept), and the app runs as a single process.
 - Rate limiting is in memory and per IP. It protects against runaway costs, not against determined abuse.
+- The provider layer is model-agnostic, but this deployment runs on OpenAI only. The Anthropic (Claude) adapter follows Anthropic's SDK and is wired in, but it hasn't completed a live run, because no working Anthropic key was available during the build.
 
 ## What I'd do next
 
